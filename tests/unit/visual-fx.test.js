@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { DEFAULT_PREFERENCES, loadPreferences, normalizePreferences, savePreferences } from '../../src/utils/preferences.js'
-import { toVisualFxCell } from '../../src/utils/visualFx.js'
+import { toVisualFxCell, getFloatingPieceGeometry } from '../../src/utils/visualFx.js'
+import Piece from '../../src/utils/piece.js'
 
 const read = path => readFileSync(new URL('../../' + path, import.meta.url), 'utf8')
 
@@ -93,8 +94,10 @@ test('smooth gravity opt-in defaults off, persists and preserves the original re
   assert.match(board, /if \(!this\.smoothMovement\) return null/)
   assert.match(board, /this\.smoothMovement \? this\.getSettledValue : this\.getWellValue/)
   assert.match(board, /if \(this\.smoothMovement\) this\.startGravityFrames\(\)/)
-  assert.match(board, /if \(!\(color > 0\)\) continue/)
-  assert.doesNotMatch(board, /color <= 0/)
+  assert.match(board, /getFloatingPieceGeometry\(shape, item, cells, this\.visualFx\)/)
+  const geometry = read('src/utils/visualFx.js')
+  assert.match(geometry, /if \(!\(color > 0\)\) continue/)
+  assert.doesNotMatch(geometry, /color <= 0/)
 })
 
 test('smooth gravity uses grid-aligned coordinates instead of a full-piece XY transform', () => {
@@ -105,4 +108,35 @@ test('smooth gravity uses grid-aligned coordinates instead of a full-piece XY tr
   assert.match(board, /Math\.round\(\(baseBottom \+ offset\) \* dpr\)/)
   assert.match(board, /Math\.round\(baseBottom \* dpr\)/)
   assert.doesNotMatch(board, /translate3d\(\$\{x\}px, \$\{crispY\}px, 0\)/)
+})
+
+test('floating piece uses original empty-cell edge ownership, without doubled landing seams', () => {
+  // At scale these 1px contacts appeared as 4px double borders in the
+  // screenshots: the filled tile and the settled cell both drew the seam.
+  const shape = Piece([[1, 2], [0, 3]], 4)
+  const settled = Array.from({ length: 10 }, () => Array(10).fill(0))
+  const item = { X: 3, Y: 4, R: 0 }
+  let geometry = getFloatingPieceGeometry(shape, item, settled)
+  assert.equal(geometry.blocks.length, 3)
+  assert.ok(geometry.blocks.every(tile => tile.classes.left && tile.classes.bottom))
+  assert.ok(geometry.blocks.every(tile => !tile.classes.Nundefined))
+  assert.deepEqual(geometry.edges.map(edge => edge.key).sort(),
+    ['left:0:0', 'bottom:0:0', 'bottom:1:0', 'left:1:1', 'bottom:1:1'].sort())
+
+  // Cell at (3,3) directly BELOW bottom-left piece cell (3,4).
+  // Its own top border owns that contact; no extra moving bottom edge.
+  settled[3][3] = 4
+  // Cell at (2,4) directly LEFT of active cell (3,4).
+  // Its own right border owns this contact; no extra moving left edge.
+  settled[4][2] = 6
+  geometry = getFloatingPieceGeometry(shape, item, settled)
+  assert.ok(!geometry.edges.some(edge => edge.key === 'bottom:0:0'))
+  assert.ok(!geometry.edges.some(edge => edge.key === 'left:0:0'))
+  assert.ok(geometry.edges.some(edge => edge.key === 'bottom:1:0'))
+
+  // A ragged or rotated piece must never manufacture neutral/grey blocks.
+  const ragged = Piece([[0, 7], [8]], 4)
+  const rotated = getFloatingPieceGeometry(ragged, { X: 3, Y: 9, R: 1 }, settled)
+  assert.ok(rotated.blocks.every(tile => /N[1-7]/.test(Object.keys(tile.classes).join(' '))))
+  assert.equal(rotated.blocks.length, 2)
 })
