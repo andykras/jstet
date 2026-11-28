@@ -205,7 +205,7 @@
                           class="arcade-button"
                           @click="openLeaderboard">
                     {{ rankableLastRun && (scoreSubmission.status === 'idle' || scoreSubmission.status === 'error')
-                      ? 'Publish score' : 'Leaderboard' }}</button>
+                      ? 'Publish score' : 'Leaderboard (L)' }}</button>
                 </div>
               </div>
             </div>
