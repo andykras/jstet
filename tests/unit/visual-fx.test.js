@@ -102,6 +102,7 @@ test('smooth gravity uses grid-aligned coordinates instead of a full-piece XY tr
   assert.match(board, /left: `calc\(\(\$\{activePiece\.X\} - 1\) \* var\(--jstet-cell-size\)\)`/)
   assert.match(board, /bottom: `calc\(\(\$\{activePiece\.Y\} - 1\) \* var\(--jstet-cell-size\)\)`/)
   assert.match(board, /translate3d\(0, \$\{snapped\}px, 0\)/)
-  assert.match(board, /Math\.round\(\(baseBottom \+ offset\) \* dpr\) \/ dpr - baseBottom/)
+  assert.match(board, /Math\.round\(\(baseBottom \+ offset\) \* dpr\)/)
+  assert.match(board, /Math\.round\(baseBottom \* dpr\)/)
   assert.doesNotMatch(board, /translate3d\(\$\{x\}px, \$\{crispY\}px, 0\)/)
 })
