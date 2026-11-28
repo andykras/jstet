@@ -19,7 +19,11 @@
          class="gravity-piece-layer"
          aria-hidden="true">
       <div ref="gravityPiece"
-           class="gravity-piece">
+           class="gravity-piece"
+           :style="{
+             left: `calc((${activePiece.X} - 1) * var(--jstet-cell-size))`,
+             bottom: `calc((${activePiece.Y} - 1) * var(--jstet-cell-size))`
+           }">
         <div v-for="cell in activePiece.cells"
              :key="cell.key"
              class="game-cell gravity-piece__cell"
@@ -144,8 +148,7 @@ export default {
     },
     onVisibilityChange() {
       if (document.hidden && this.$refs.gravityPiece) {
-        const item = this.$store.state.item
-        if (item) this.$refs.gravityPiece.style.transform = `translate3d(${(item.X - 1) * this.cellSize}px, ${(1 - item.Y) * this.cellSize}px, 0)`
+        this.$refs.gravityPiece.style.transform = 'translate3d(0, 0, 0)'
       }
     },
     paintGravity() {
@@ -154,14 +157,20 @@ export default {
       if (element && item && this.cellSize) {
         const motionDisabled = this.reducedMotion || this.osReducedMotion || document.hidden
         const progress = motionDisabled ? 0 : game.visualGravityProgress(performance.now())
-        const x = (item.X - 1) * this.cellSize
-        const y = (1 - item.Y + progress) * this.cellSize
-        // A fractional transform makes the 1px cell borders anti-alias into
-        // faint dark fringes. Snap only the *painted* Y to a physical pixel:
-        // the gravity clock and logical coordinates stay fully continuous.
+        // The integer cell position is anchored by CSS left/bottom using
+        // the SAME grid size as the settled cells. Transform only the
+        // fractional gravity motion, never the entire X/Y position: moving
+        // the whole wrapper in 3D made 1px borders rasterize differently
+        // from the original grid (dark antialiasing fringes).
+        const layer = element.parentElement
+        const layerBottom = layer.getBoundingClientRect().bottom
+        const baseBottom = layerBottom - (item.Y - 1) * this.cellSize
+        const offset = progress * this.cellSize
         const dpr = window.devicePixelRatio || 1
-        const crispY = Math.round(y * dpr) / dpr
-        element.style.transform = `translate3d(${x}px, ${crispY}px, 0)`
+        // Snap the resulting screen-space edge, not the relative offset.
+        // This accounts for a fractional board origin and variable cell size.
+        const snapped = Math.round((baseBottom + offset) * dpr) / dpr - baseBottom
+        element.style.transform = `translate3d(0, ${snapped}px, 0)`
       }
       this.gravityFrame = requestAnimationFrame(this.paintGravity)
     },
@@ -227,8 +236,6 @@ export default {
 
 .gravity-piece
   position absolute
-  left 0
-  bottom 0
   width 0
   height 0
   transform translate3d(0, 0, 0)
