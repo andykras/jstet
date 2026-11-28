@@ -29,6 +29,10 @@
              class="game-cell gravity-piece__cell"
              :class="cell.classes"
              :style="{
+               // The opt-in FX skin sets .game-cell.item to position:relative.
+               // Explicit positioning keeps the floating tile in its own
+               // cell coordinates even when Visual effects is enabled.
+               position: 'absolute',
                left: `calc(${cell.x} * var(--jstet-cell-size))`,
                bottom: `calc(${cell.y} * var(--jstet-cell-size))`
              }"></div>
