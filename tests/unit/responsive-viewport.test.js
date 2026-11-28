@@ -55,10 +55,13 @@ test('header shortcuts, compact settings and pause flow are consistent', () => {
   assert.match(styles, /max-height calc\(100dvh - 32px\)/)
 })
 
-test('sound options and lifecycle from master survive the responsive redesign', () => {
+test('independent audio switches and lifecycle survive the responsive redesign', () => {
   const app = read('src/App.vue')
+  assert.match(app, /v-model="preferences.musicEnabled"/)
   assert.match(app, /v-model="preferences.soundEnabled"/)
-  assert.match(app, /attachSounds\(gameBus, \{ enabled: this.preferences.soundEnabled \}\)/)
-  assert.match(app, /this.sounds.setEnabled\(this.preferences.soundEnabled\)/)
+  assert.match(app, /musicEnabled: this.preferences.musicEnabled/)
+  assert.match(app, /effectsEnabled: this.preferences.soundEnabled/)
+  assert.match(app, /this.sounds.setMusicEnabled\(this.preferences.musicEnabled\)/)
+  assert.match(app, /this.sounds.setEffectsEnabled\(this.preferences.soundEnabled\)/)
   assert.match(app, /this.sounds.dispose\(\)/)
 })
