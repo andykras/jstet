@@ -21,13 +21,13 @@ test('previously saved v1 player preferences keep their fields and default FX to
   const storage = { getItem: () => JSON.stringify(old) }
   const prefs = loadPreferences(storage)
   assert.equal(prefs.theme, 'prism')
-  assert.equal(prefs.reducedMotion, true)
+  assert.equal('reducedMotion' in prefs, false)
   assert.equal(prefs.soundEnabled, false)
   assert.equal(prefs.hardDrop, true)
   assert.equal(prefs.visualFxEnabled, false)
 })
 
-test('opt-in choice persists and remains independent of theme, audio and reduced motion', () => {
+test('opt-in choice persists and ignores obsolete reduced-motion preferences', () => {
   let raw = ''
   const storage = { getItem: () => raw, setItem: (_, value) => { raw = value } }
   const selected = { theme: 'prism', reducedMotion: true, soundEnabled: false, visualFxEnabled: true }
@@ -35,7 +35,8 @@ test('opt-in choice persists and remains independent of theme, audio and reduced
   assert.equal(JSON.parse(raw).version, 1)
   assert.equal(loadPreferences(storage).visualFxEnabled, true)
   assert.equal(loadPreferences(storage).theme, 'prism')
-  assert.equal(loadPreferences(storage).reducedMotion, true)
+  assert.equal(JSON.parse(raw).preferences.reducedMotion, undefined)
+  assert.equal(loadPreferences(storage).reducedMotion, undefined)
   assert.equal(loadPreferences(storage).soundEnabled, false)
   assert.equal(savePreferences({ ...selected, visualFxEnabled: false }, storage), true)
   assert.equal(loadPreferences(storage).visualFxEnabled, false)

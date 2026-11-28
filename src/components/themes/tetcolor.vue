@@ -13,8 +13,7 @@
         </div>
       </template>
     </div>
-    <VisualFxOverlay v-if="visualFx"
-                     :reduced-motion="reducedMotion" />
+    <VisualFxOverlay v-if="visualFx" />
     <BonusRewardOverlay />
   </div>
 </template>
@@ -29,8 +28,7 @@ export default {
   name: 'TetcolorBoard',
   components: { VisualFxOverlay, BonusRewardOverlay },
   props: {
-    visualFx: { type: Boolean, default: false },
-    reducedMotion: { type: Boolean, default: false }
+    visualFx: { type: Boolean, default: false }
   },
   computed: {
     ...mapGetters(['getWellValue', 'getDimensions'])

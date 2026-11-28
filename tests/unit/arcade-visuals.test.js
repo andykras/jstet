@@ -50,7 +50,7 @@ test('cityscape and next share the left rail; scoreboard has an independent righ
   assert.ok(read('src/components/themes/tetcolor.vue').includes('getWellValue'))
 })
 
-test('visual motion honors OS preference, player setting and pause', () => {
+test('visual motion honors OS preference and pause', () => {
   const style = read('src/styles/arcade-stage4.styl')
   const shell = read('src/styles/arcade-shell.styl')
   const app = read('src/App.vue')
@@ -58,7 +58,7 @@ test('visual motion honors OS preference, player setting and pause', () => {
     '.jstet-app.is-paused .game-cell', '@keyframes clear-shimmer']) {
     assert.ok(style.includes(token), token)
   }
-  assert.ok(shell.includes('.jstet-app.reduce-motion'), '.jstet-app.reduce-motion')
+  assert.ok(shell.includes('@media (prefers-reduced-motion: reduce)'), 'OS reduced motion')
   assert.ok(app.includes("'is-paused': status === 'paused'"))
 })
 

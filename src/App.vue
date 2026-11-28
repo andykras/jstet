@@ -4,7 +4,6 @@
          'theme-' + preferences.theme,
          'touch-mode-' + preferences.touchControlsMode,
          {
-           'reduce-motion': preferences.reducedMotion,
            'fx-enabled': preferences.visualFxEnabled && !naiveImplementation,
            'is-running': status === 'running' && !naiveImplementation,
            'is-paused': status === 'paused',
@@ -156,8 +155,7 @@
                  aria-label="Playing field">
           <div ref="wellContainer"
                class="board-panel__well">
-            <tetcolor :visual-fx="preferences.visualFxEnabled"
-                      :reduced-motion="preferences.reducedMotion" />
+            <tetcolor :visual-fx="preferences.visualFxEnabled" />
           </div>
           <MobileTouchSurface v-if="preferences.touchControlsMode === 'gestures'"
                               ref="mobileTouchSurface"
@@ -166,8 +164,7 @@
                               :touch-fx-enabled="preferences.touchFxEnabled"
                               :show-hints="preferences.showTouchHints"
                               :hint-games-seen="preferences.touchHintGamesSeen"
-                              @hint-game-start="countTouchHintGame"
-                              :reduced-motion="preferences.reducedMotion" />
+                              @hint-game-start="countTouchHintGame" />
           <Transition name="state-overlay">
             <div v-if="(status === 'paused' || status === 'gameOver') && !settingsOpen && !leaderboardOpen"
                  class="game-state-overlay"
@@ -281,12 +278,6 @@
                    v-model="preferences.visualFxEnabled"
                    @change="persistPreferences">
             Visual effects
-          </label>
-          <label class="settings-check">
-            <input type="checkbox"
-                   v-model="preferences.reducedMotion"
-                   @change="persistPreferences">
-            Reduced motion
           </label>
         </fieldset>
 
