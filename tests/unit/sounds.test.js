@@ -4,7 +4,7 @@ import { EventEmitter } from 'node:events'
 import { attachSounds } from '../../src/utils/sounds.js'
 import { normalizePreferences } from '../../src/utils/preferences.js'
 
-const fixture = (enabled = true) => {
+const fixture = (enabled = true, overrides = {}) => {
   const bus = new EventEmitter()
   const audios = []
   const createAudio = src => {
@@ -27,7 +27,7 @@ const fixture = (enabled = true) => {
     audios.push(audio)
     return audio
   }
-  const sounds = attachSounds(bus, { enabled, basePath: '/arcade/', createAudio })
+  const sounds = attachSounds(bus, { enabled, basePath: '/arcade/', createAudio, ...overrides })
   const clips = name => audios.filter(audio => audio.src.endsWith('/' + name + '.mp3'))
   const count = name => clips(name).reduce((total, audio) => total + audio.plays, 0)
   return { bus, audios, sounds, clips, count }
@@ -85,4 +85,148 @@ test('sound preference defaults to enabled for older saved settings', () => {
   assert.equal(normalizePreferences(null).soundEnabled, true)
   assert.equal(normalizePreferences({ theme: 'prism' }).soundEnabled, true)
   assert.equal(normalizePreferences({ soundEnabled: false }).soundEnabled, false)
+})
+
+test('music and effects can be switched independently during a running game', () => {
+  const { bus, sounds, clips, count } = fixture(true, {
+    musicEnabled: false,
+    effectsEnabled: true
+  })
+  bus.emit('status', 'running')
+  assert.equal(count('buzz'), 0)
+  bus.emit('left:start')
+  bus.emit('sound:clear')
+  assert.equal(count('click'), 1)
+  assert.equal(count('line2'), 1)
+  assert.equal(count('buzz'), 0)
+
+  sounds.setEffectsEnabled(false)
+  bus.emit('right:start')
+  bus.emit('sound:clear')
+  assert.equal(count('click'), 1)
+  assert.equal(count('line2'), 1)
+
+  sounds.setMusicEnabled(true)
+  assert.equal(count('buzz'), 1)
+  sounds.setEffectsEnabled(true)
+  bus.emit('sound:drop')
+  assert.equal(count('drop'), 1)
+  sounds.setMusicEnabled(false)
+  assert.ok(clips('buzz')[0].paused)
+  bus.emit('sound:drop')
+  assert.equal(count('drop'), 2)
+  sounds.dispose()
+})
+
+test('old master mute migrates to both switches and saves independent choices', () => {
+  assert.equal(normalizePreferences({ soundEnabled: false }).musicEnabled, false)
+  assert.equal(normalizePreferences({ soundEnabled: true }).musicEnabled, true)
+  assert.equal(normalizePreferences(null).musicEnabled, true)
+  const prefs = normalizePreferences({ soundEnabled: false, musicEnabled: true })
+  assert.equal(prefs.soundEnabled, false)
+  assert.equal(prefs.musicEnabled, true)
+})
+
+test('Web Audio effects do not play through HTML media and stop when muted', async () => {
+  const sources = []
+  const context = {
+    state: 'suspended',
+    destination: {},
+    resumes: 0,
+    closes: 0,
+    resume() {
+      this.resumes++
+      this.state = 'running'
+      return Promise.resolve()
+    },
+    suspend() {
+      this.state = 'suspended'
+      return Promise.resolve()
+    },
+    close() {
+      this.closes++
+      return Promise.resolve()
+    },
+    createBufferSource() {
+      const source = {
+        starts: 0,
+        stops: 0,
+        buffer: null,
+        connect() {},
+        disconnect() {},
+        start() { this.starts++ },
+        stop() { this.stops++ }
+      }
+      sources.push(source)
+      return source
+    },
+    createGain() {
+      return { gain: { value: 0 }, connect() {}, disconnect() {} }
+    }
+  }
+  const { bus, sounds, count } = fixture(true, {
+    musicEnabled: false,
+    effectsEnabled: true,
+    createAudioContext: () => context,
+    loadBuffer: async (_context, url) => ({ url })
+  })
+
+  bus.emit('status', 'running')
+  await new Promise(resolve => setImmediate(resolve))
+  bus.emit('sound:clear')
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(sources.length, 1)
+  assert.equal(sources[0].starts, 1)
+  assert.equal(sources[0].buffer.url, '/arcade/sounds/line2.mp3')
+  assert.equal(count('buzz'), 0)
+  assert.equal(count('line2'), 0)
+  assert.equal(context.resumes, 1)
+
+  sounds.setEffectsEnabled(false)
+  assert.equal(sources[0].stops, 1)
+  bus.emit('sound:drop')
+  assert.equal(sources.length, 1)
+
+  sounds.setEffectsEnabled(true)
+  bus.emit('sound:drop')
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(sources.length, 2)
+  assert.equal(sources[1].starts, 1)
+
+  bus.emit('status', 'paused')
+  assert.equal(sources[1].stops, 1)
+  sounds.dispose()
+  assert.equal(context.closes, 1)
+})
+
+test('effects queued behind browser audio permission never start after disposal', async () => {
+  let allowResume
+  const sources = []
+  const context = {
+    state: 'suspended',
+    destination: {},
+    resume: () => new Promise(resolve => { allowResume = resolve }),
+    suspend: () => Promise.resolve(),
+    close: () => Promise.resolve(),
+    createBufferSource() {
+      const source = {
+        connect() {}, disconnect() {}, start() { sources.push('start') }, stop() {}
+      }
+      return source
+    },
+    createGain() { return { gain: {}, connect() {}, disconnect() {} } }
+  }
+  const { bus, sounds } = fixture(true, {
+    musicEnabled: false,
+    effectsEnabled: true,
+    createAudioContext: () => context,
+    loadBuffer: async () => ({})
+  })
+  bus.emit('status', 'running')
+  await new Promise(resolve => setImmediate(resolve))
+  bus.emit('left:start')
+  sounds.dispose()
+  allowResume()
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(sources.length, 0)
 })

@@ -293,10 +293,17 @@
           <legend>Audio</legend>
           <label class="settings-check">
             <input type="checkbox"
+                   v-model="preferences.musicEnabled"
+                   @change="persistPreferences">
+            Music / ambience
+          </label>
+          <label class="settings-check">
+            <input type="checkbox"
                    v-model="preferences.soundEnabled"
                    @change="persistPreferences">
-            Enable sounds
+            Sound effects
           </label>
+          <p class="settings-hint">Effects can play over other apps' music on supported devices.</p>
         </fieldset>
 
         <fieldset class="settings-group">
@@ -518,7 +525,10 @@ export default {
       this.preferences = normalizePreferences({ ...this.preferences, hardDrop: this.hard })
       savePreferences(this.preferences)
       if (!this.preferences.visualFxEnabled) gameBus.emit('fx:reset')
-      if (this.sounds) this.sounds.setEnabled(this.preferences.soundEnabled)
+      if (this.sounds) {
+        this.sounds.setMusicEnabled(this.preferences.musicEnabled)
+        this.sounds.setEffectsEnabled(this.preferences.soundEnabled)
+      }
     },
 
     // Clearing order is a run-level rule, so applying it starts a fresh
@@ -728,7 +738,10 @@ export default {
 
     startModern() {
       if (this.modernDispose) return
-      this.sounds = attachSounds(gameBus, { enabled: this.preferences.soundEnabled })
+      this.sounds = attachSounds(gameBus, {
+        musicEnabled: this.preferences.musicEnabled,
+        effectsEnabled: this.preferences.soundEnabled
+      })
       this.modernDispose = setup(gameBus)
 
       const on = (type, listener) => {
