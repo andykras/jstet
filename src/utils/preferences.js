@@ -7,6 +7,7 @@ export const DEFAULT_PREFERENCES = Object.freeze({
   hardDrop: false,
   soundEnabled: true,
   visualFxEnabled: false,
+  smoothMovement: false,
   touchControlsMode: 'gestures',
   touchFxEnabled: true,
   showTouchHints: true,
@@ -23,6 +24,7 @@ export const normalizePreferences = value => {
     hardDrop: typeof source.hardDrop === 'boolean' ? source.hardDrop : DEFAULT_PREFERENCES.hardDrop,
     soundEnabled: typeof source.soundEnabled === 'boolean' ? source.soundEnabled : DEFAULT_PREFERENCES.soundEnabled,
     visualFxEnabled: typeof source.visualFxEnabled === 'boolean' ? source.visualFxEnabled : DEFAULT_PREFERENCES.visualFxEnabled,
+    smoothMovement: typeof source.smoothMovement === 'boolean' ? source.smoothMovement : DEFAULT_PREFERENCES.smoothMovement,
     touchControlsMode: ['gestures', 'buttons'].includes(source.touchControlsMode)
       ? source.touchControlsMode
       : DEFAULT_PREFERENCES.touchControlsMode,
