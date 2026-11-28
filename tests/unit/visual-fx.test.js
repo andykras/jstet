@@ -96,3 +96,12 @@ test('smooth gravity opt-in defaults off, persists and preserves the original re
   assert.match(board, /if \(!\(color > 0\)\) continue/)
   assert.doesNotMatch(board, /color <= 0/)
 })
+
+test('smooth gravity uses grid-aligned coordinates instead of a full-piece XY transform', () => {
+  const board = read('src/components/themes/tetcolor.vue')
+  assert.match(board, /left: `calc\(\(\$\{activePiece\.X\} - 1\) \* var\(--jstet-cell-size\)\)`/)
+  assert.match(board, /bottom: `calc\(\(\$\{activePiece\.Y\} - 1\) \* var\(--jstet-cell-size\)\)`/)
+  assert.match(board, /translate3d\(0, \$\{snapped\}px, 0\)/)
+  assert.match(board, /Math\.round\(\(baseBottom \+ offset\) \* dpr\) \/ dpr - baseBottom/)
+  assert.doesNotMatch(board, /translate3d\(\$\{x\}px, \$\{crispY\}px, 0\)/)
+})
