@@ -181,7 +181,7 @@ test('touch preferences default to gestures plus warp and survive old saves', ()
   assert.match(app, /'touch-mode-' \+ preferences\.touchControlsMode/)
   assert.match(app, /<MobileTouchSurface v-if="preferences\.touchControlsMode === 'gestures'"/)
   assert.match(app, /:touch-fx-enabled="preferences\.touchFxEnabled"/)
-  assert.match(app, /:reduced-motion="preferences\.reducedMotion" \/>/)
+  assert.doesNotMatch(app, /:reduced-motion=/)
 })
 
 test('the button pad stays mounted and is hidden only in gesture mode on mobile', () => {
