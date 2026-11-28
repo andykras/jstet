@@ -38,6 +38,7 @@
 
 <script>
 import { mapGetters } from 'vuex'
+import { isActivePieceCell } from '@/utils/visualFx.js'
 import { game } from '@/utils/game.js'
 import VisualFxOverlay from '@/components/VisualFxOverlay.vue'
 import BonusRewardOverlay from '@/components/BonusRewardOverlay.vue'
@@ -47,14 +48,16 @@ export default {
   components: { VisualFxOverlay, BonusRewardOverlay },
   props: {
     visualFx: { type: Boolean, default: false },
+    smoothMovement: { type: Boolean, default: false },
     reducedMotion: { type: Boolean, default: false }
   },
   data() {
     return { cellSize: 0, osReducedMotion: false }
   },
   computed: {
-    ...mapGetters(['getDimensions']),
+    ...mapGetters(['getWellValue', 'getDimensions']),
     activePiece() {
+      if (!this.smoothMovement) return null
       const { item, pieces, cells } = this.$store.state
       if (!item || !pieces || !cells) return null
       const shape = pieces[item.T]
@@ -64,7 +67,9 @@ export default {
       for (let y = 0; y < shape.size; y++) {
         for (let x = 0; x < shape.size; x++) {
           const color = shape.get(x, y, item.R)
-          if (color <= 0) continue
+          // Piece.get() can return undefined for missing/ragged cells. Only
+          // strictly positive values are blocks; never paint Nundefined tiles.
+          if (!(color > 0)) continue
           // Render the full shape even while its upper cells are still
           // outside the visible well at spawn. CSS positioning lets those
           // cells enter naturally instead of deleting them on rotation.
@@ -87,9 +92,15 @@ export default {
       return { X: item.X, Y: item.Y, cells: blocks }
     }
   },
+  watch: {
+    smoothMovement(enabled) {
+      if (enabled) this.startGravityFrames()
+      else this.stopGravityFrames()
+    }
+  },
   mounted() {
     this.measureCell()
-    this.gravityFrame = requestAnimationFrame(this.paintGravity)
+    if (this.smoothMovement) this.startGravityFrames()
     this.onWindowResize = () => this.measureCell()
     window.addEventListener('resize', this.onWindowResize)
     document.addEventListener('visibilitychange', this.onVisibilityChange)
@@ -109,7 +120,7 @@ export default {
     if (!this.cellSize) this.measureCell()
   },
   beforeUnmount() {
-    cancelAnimationFrame(this.gravityFrame)
+    this.stopGravityFrames()
     window.removeEventListener('resize', this.onWindowResize)
     document.removeEventListener('visibilitychange', this.onVisibilityChange)
     this.cellObserver?.disconnect()
@@ -119,6 +130,14 @@ export default {
     }
   },
   methods: {
+    startGravityFrames() {
+      if (this.gravityFrame != null) return
+      this.gravityFrame = requestAnimationFrame(this.paintGravity)
+    },
+    stopGravityFrames() {
+      if (this.gravityFrame != null) cancelAnimationFrame(this.gravityFrame)
+      this.gravityFrame = null
+    },
     measureCell() {
       const cell = this.$el.querySelector('.tetcolor-board__row .game-cell')
       this.cellSize = cell ? cell.getBoundingClientRect().height : 0
@@ -150,13 +169,14 @@ export default {
       return this.$store.state.cells?.[y - 1]?.[x - 1] ?? 0
     },
     getThemeClass(x, y) {
-      // The base grid contains only settled cells. The moving piece has its
-      // own independent tiles, including spawn rows above the board.
-      const val = this.getSettledValue(x, y)
-      const valL = this.getSettledValue(x - 1, y)
-      const valU = this.getSettledValue(x, y + 1)
-      const valR = this.getSettledValue(x + 1, y)
-      const valD = this.getSettledValue(x, y - 1)
+      // Preserve the original single-grid renderer when Smooth movement is
+      // disabled. With it enabled, paint only settled cells under the overlay.
+      const valueAt = this.smoothMovement ? this.getSettledValue : this.getWellValue
+      const val = valueAt(x, y)
+      const valL = valueAt(x - 1, y)
+      const valU = valueAt(x, y + 1)
+      const valR = valueAt(x + 1, y)
+      const valD = valueAt(x, y - 1)
 
       return {
         ['N' + val]: val != -1,
@@ -165,7 +185,9 @@ export default {
         bottom: (val != 0 && valD != 0) || valD == 0,
         empty: val == 0,
         right: val == 0 && valR != 0,
-        top: val == 0 && valU != 0
+        top: val == 0 && valU != 0,
+        'fx-active': !this.smoothMovement && this.visualFx && val > 0 &&
+          isActivePieceCell(x, y, this.$store.state.pieces, this.$store.state.item)
       }
     },
     isBorder(x, y) {
