@@ -18,9 +18,6 @@ const DURATION = Object.freeze({ move: 155, drop: 270, lock: 210, 'hard-lock': 2
 
 export default {
   name: 'VisualFxOverlay',
-  props: {
-    reducedMotion: { type: Boolean, default: false }
-  },
   data() {
     return {
       effects: [],
@@ -34,9 +31,6 @@ export default {
     }
   },
   watch: {
-    reducedMotion(value) {
-      if (value) this.clear()
-    },
     running(value) {
       if (!value) this.clear()
     }
@@ -110,7 +104,7 @@ export default {
       this.add('clear', payload.cells)
     },
     add(type, cells, values = {}) {
-      if (!this.running || this.reducedMotion || this.osReducedMotion || document.hidden || !Array.isArray(cells)) return
+      if (!this.running || this.osReducedMotion || document.hidden || !Array.isArray(cells)) return
       const duration = DURATION[type]
       let order = 0
       // Large clears cover the entire field rather than keeping only the last 24 cells.

@@ -22,13 +22,13 @@ test('previously saved v1 player preferences keep their fields and default FX to
   const storage = { getItem: () => JSON.stringify(old) }
   const prefs = loadPreferences(storage)
   assert.equal(prefs.theme, 'prism')
-  assert.equal(prefs.reducedMotion, true)
+  assert.equal('reducedMotion' in prefs, false)
   assert.equal(prefs.soundEnabled, false)
   assert.equal(prefs.hardDrop, true)
   assert.equal(prefs.visualFxEnabled, false)
 })
 
-test('opt-in choice persists and remains independent of theme, audio and reduced motion', () => {
+test('opt-in choice persists and ignores obsolete reduced-motion preferences', () => {
   let raw = ''
   const storage = { getItem: () => raw, setItem: (_, value) => { raw = value } }
   const selected = { theme: 'prism', reducedMotion: true, soundEnabled: false, visualFxEnabled: true }
@@ -36,7 +36,8 @@ test('opt-in choice persists and remains independent of theme, audio and reduced
   assert.equal(JSON.parse(raw).version, 1)
   assert.equal(loadPreferences(storage).visualFxEnabled, true)
   assert.equal(loadPreferences(storage).theme, 'prism')
-  assert.equal(loadPreferences(storage).reducedMotion, true)
+  assert.equal(JSON.parse(raw).preferences.reducedMotion, undefined)
+  assert.equal(loadPreferences(storage).reducedMotion, undefined)
   assert.equal(loadPreferences(storage).soundEnabled, false)
   assert.equal(savePreferences({ ...selected, visualFxEnabled: false }, storage), true)
   assert.equal(loadPreferences(storage).visualFxEnabled, false)
@@ -83,7 +84,7 @@ test('smooth gravity opt-in defaults off, persists and preserves the original re
   const storage = { getItem: () => raw, setItem: (_, value) => { raw = value } }
   assert.equal(savePreferences({ smoothMovement: true, reducedMotion: true }, storage), true)
   assert.equal(loadPreferences(storage).smoothMovement, true)
-  assert.equal(loadPreferences(storage).reducedMotion, true)
+  assert.equal(loadPreferences(storage).reducedMotion, undefined)
   assert.equal(savePreferences({ smoothMovement: false }, storage), true)
   assert.equal(loadPreferences(storage).smoothMovement, false)
 
@@ -97,7 +98,7 @@ test('smooth gravity opt-in defaults off, persists and preserves the original re
   assert.match(board, /getFloatingPieceGeometry\(shape, item, cells, this\.visualFx\)/)
   const geometry = read('src/utils/visualFx.js')
   assert.match(geometry, /if \(!\(color > 0\)\) continue/)
-  assert.doesNotMatch(geometry, /color <= 0/)
+  assert.match(geometry, /if \(!Number\.isInteger\(color\) \|\| color <= 0\) continue/)
 })
 
 test('smooth gravity uses grid-aligned coordinates instead of a full-piece XY transform', () => {

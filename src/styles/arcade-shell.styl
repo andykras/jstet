@@ -612,13 +612,14 @@ kbd
   .board-panel
     border-color rgba(112, 167, 245, 0.42)
 
-.jstet-app.reduce-motion *,
-.jstet-app.reduce-motion *::before,
-.jstet-app.reduce-motion *::after
-  animation-duration 0.01ms !important
-  animation-iteration-count 1 !important
-  transition-duration 0.01ms !important
-  scroll-behavior auto !important
+@media (prefers-reduced-motion: reduce)
+  .jstet-app *,
+  .jstet-app *::before,
+  .jstet-app *::after
+    animation-duration 0.01ms !important
+    animation-iteration-count 1 !important
+    transition-duration 0.01ms !important
+    scroll-behavior auto !important
 
 .mode-switch
   display inline-flex

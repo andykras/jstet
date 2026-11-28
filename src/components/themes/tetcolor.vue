@@ -49,8 +49,7 @@
              }"></div>
       </div>
     </div>
-    <VisualFxOverlay v-if="visualFx"
-                     :reduced-motion="reducedMotion" />
+    <VisualFxOverlay v-if="visualFx" />
     <BonusRewardOverlay />
   </div>
 </template>
@@ -67,8 +66,7 @@ export default {
   components: { VisualFxOverlay, BonusRewardOverlay },
   props: {
     visualFx: { type: Boolean, default: false },
-    smoothMovement: { type: Boolean, default: false },
-    reducedMotion: { type: Boolean, default: false }
+    smoothMovement: { type: Boolean, default: false }
   },
   data() {
     return { cellSize: 0, osReducedMotion: false }
@@ -147,7 +145,7 @@ export default {
       const element = this.$refs.gravityPiece
       const item = this.$store.state.item
       if (element && item && this.cellSize) {
-        const motionDisabled = this.reducedMotion || this.osReducedMotion || document.hidden
+        const motionDisabled = this.osReducedMotion || document.hidden
         const progress = motionDisabled ? 0 : game.visualGravityProgress(performance.now())
         // The integer cell position is anchored by CSS left/bottom using
         // the SAME grid size as the settled cells. Transform only the
