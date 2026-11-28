@@ -27,11 +27,19 @@ are used and no presentation RAF loop runs.
   using the same occupancy conditions as the engine's `set()` logic.
 - `src/components/themes/tetcolor.vue` paints the active piece in a
   separate, non-interactive layer. The base grid draws settled cells only;
-  active cells are rendered once, with their own colors and adjacency borders.
-  Above-rim spawn cells remain in the overlay during immediate rotations
-  instead of being discarded by a board-coordinate filter. The active layer
-  intentionally allows overflow above the well until the whole piece enters
-  the playable area. This is purely visual; spawn Y and physics are unchanged.
+  active cells are rendered once, with original colors and **border ownership**.
+  The original filled-cell `left` and `bottom` classes are effectively
+  always true, so those borders are removed; the adjacent empty/settled grid
+  cells draw them on their right/top edges. The moving layer cannot depend
+  on grid empty neighbors, so `getFloatingPieceGeometry()` emits only the
+  left/bottom edges that are truly exposed, at their neighboring cell's
+  position. If the neighbor is a settled tile, its existing right/top border
+  remains the only border at the seam (no double-thickness contact).
+  Empty background cells behind an active tile do not draw redundant right/
+  top borders against adjacent settled cells.
+  Above-rim spawn cells remain in the overlay during immediate rotations;
+  the layer intentionally allows overflow until they enter the playable
+  area. Spawn Y and physics are unchanged.
 - The wrapper's integer X/Y position is anchored by CSS `left` and
   `bottom` using exactly the same `--jstet-cell-size` geometry as the
   settled grid. A presentation-only RAF applies **only the fractional
