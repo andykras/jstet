@@ -38,7 +38,6 @@
 
 <script>
 import { mapGetters } from 'vuex'
-import { isActivePieceCell } from '@/utils/visualFx.js'
 import { game } from '@/utils/game.js'
 import VisualFxOverlay from '@/components/VisualFxOverlay.vue'
 import BonusRewardOverlay from '@/components/BonusRewardOverlay.vue'
@@ -54,7 +53,7 @@ export default {
     return { cellSize: 0, osReducedMotion: false }
   },
   computed: {
-    ...mapGetters(['getWellValue', 'getDimensions']),
+    ...mapGetters(['getDimensions']),
     activePiece() {
       const { item, pieces, cells } = this.$store.state
       if (!item || !pieces || !cells) return null
@@ -150,33 +149,23 @@ export default {
       void this.$store.state.lines
       return this.$store.state.cells?.[y - 1]?.[x - 1] ?? 0
     },
-    getThemeClass(x, y, overlay = false) {
-      // The base grid must show the *settled* field, including normal empty
-      // cell backgrounds beneath the falling piece. Hiding active cells with
-      // visibility:hidden exposed the board's dark backing during descent.
-      const valueAt = overlay ? this.getWellValue : this.getSettledValue
-      const val = valueAt(x, y)
-      const valL = valueAt(x - 1, y)
-      const valU = valueAt(x, y + 1)
-      const valR = valueAt(x + 1, y)
-      const valD = valueAt(x, y - 1)
-      const active = overlay && val > 0 && isActivePieceCell(x, y, this.$store.state.pieces, this.$store.state.item)
-      // In the original grid, an adjacent *empty* cell draws the exposed
-      // left/bottom border, so the filled cell suppresses that edge. The
-      // floating piece has no neighboring empty cells to draw those edges:
-      // suppress only borders shared by two cells of the active tetromino.
-      const pieceLeft = overlay && isActivePieceCell(x - 1, y, this.$store.state.pieces, this.$store.state.item)
-      const pieceBelow = overlay && isActivePieceCell(x, y - 1, this.$store.state.pieces, this.$store.state.item)
+    getThemeClass(x, y) {
+      // The base grid contains only settled cells. The moving piece has its
+      // own independent tiles, including spawn rows above the board.
+      const val = this.getSettledValue(x, y)
+      const valL = this.getSettledValue(x - 1, y)
+      const valU = this.getSettledValue(x, y + 1)
+      const valR = this.getSettledValue(x + 1, y)
+      const valD = this.getSettledValue(x, y - 1)
 
       return {
         ['N' + val]: val != -1,
         item: val != 0,
-        left: overlay ? pieceLeft : (val != 0 && valL != 0) || valL == 0,
-        bottom: overlay ? pieceBelow : (val != 0 && valD != 0) || valD == 0,
+        left: (val != 0 && valL != 0) || valL == 0,
+        bottom: (val != 0 && valD != 0) || valD == 0,
         empty: val == 0,
         right: val == 0 && valR != 0,
-        top: val == 0 && valU != 0,
-        'fx-active': this.visualFx && active
+        top: val == 0 && valU != 0
       }
     },
     isBorder(x, y) {
