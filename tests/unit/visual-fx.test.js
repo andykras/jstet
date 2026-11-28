@@ -140,3 +140,10 @@ test('floating piece uses original empty-cell edge ownership, without doubled la
   assert.ok(rotated.blocks.every(tile => /N[1-7]/.test(Object.keys(tile.classes).join(' '))))
   assert.equal(rotated.blocks.length, 2)
 })
+
+test('smooth gravity tiles retain absolute positions when visual effects are enabled', () => {
+  const board = read('src/components/themes/tetcolor.vue')
+  const fx = read('src/styles/tetcolor-visual-fx.styl')
+  assert.match(fx, /\.game-cell\.item:not\(\.N-2\):not\(\.N-1\)\s+position relative/)
+  assert.match(board, /class="game-cell gravity-piece__cell"[\s\S]*?:style="\{\s*position: 'absolute'/)
+})
