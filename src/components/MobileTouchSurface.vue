@@ -91,7 +91,6 @@ export default {
     status: { type: String, required: true },
     hard: { type: Boolean, default: false },
     touchFxEnabled: { type: Boolean, default: true },
-    reducedMotion: { type: Boolean, default: false },
     showHints: { type: Boolean, default: true },
     hintGamesSeen: { type: Number, default: 0 }
   },
@@ -100,7 +99,8 @@ export default {
       hintsActive: false,
       hintActions: [],
       warps: [],
-      nextWarpId: 0
+      nextWarpId: 0,
+      osReducedMotion: false
     }
   },
   computed: {
@@ -117,9 +117,6 @@ export default {
     },
     touchFxEnabled(value) {
       if (!value) this.clearWarps()
-    },
-    reducedMotion(value) {
-      if (value) this.clearWarps()
     }
   },
   created() {
@@ -139,6 +136,12 @@ export default {
       if (this.mobileMedia.addEventListener) this.mobileMedia.addEventListener('change', this.onViewportChange)
       else this.mobileMedia.addListener(this.onViewportChange)
     }
+    if (typeof window.matchMedia === 'function') {
+      this.motionMedia = window.matchMedia('(prefers-reduced-motion: reduce)')
+      this.osReducedMotion = this.motionMedia.matches
+      if (this.motionMedia.addEventListener) this.motionMedia.addEventListener('change', this.onMotionChange)
+      else this.motionMedia.addListener(this.onMotionChange)
+    }
     // Initial App-created game starts before this child is mounted.
     if (this.enabled && this.isMobileLayout()) this.reviveHints()
   },
@@ -149,6 +152,10 @@ export default {
     if (this.mobileMedia) {
       if (this.mobileMedia.removeEventListener) this.mobileMedia.removeEventListener('change', this.onViewportChange)
       else this.mobileMedia.removeListener(this.onViewportChange)
+    }
+    if (this.motionMedia) {
+      if (this.motionMedia.removeEventListener) this.motionMedia.removeEventListener('change', this.onMotionChange)
+      else this.motionMedia.removeListener(this.onMotionChange)
     }
     this.releaseAll()
     this.clearWarps()
@@ -182,8 +189,12 @@ export default {
       this.hintsActive = true
       this.hintActions = []
     },
+    onMotionChange(event) {
+      this.osReducedMotion = event.matches
+      if (event.matches) this.clearWarps()
+    },
     showWarp(event, kind = 'tap') {
-      if (!this.touchFxEnabled || this.reducedMotion) return
+      if (!this.touchFxEnabled || this.osReducedMotion) return
       const rect = event.currentTarget.getBoundingClientRect()
       const id = ++this.nextWarpId
       this.warps.push({ id, kind, x: event.clientX - rect.left, y: event.clientY - rect.top })

@@ -67,8 +67,8 @@ test('FX overlay is optional, bounded and cleans up on all relevant lifecycles',
   const app = read('src/App.vue')
   const overlay = read('src/components/VisualFxOverlay.vue')
   assert.match(board, /<VisualFxOverlay v-if="visualFx"/)
-  assert.match(board, /:reduced-motion="reducedMotion"/)
-  assert.match(app, /:reduced-motion="preferences\.reducedMotion"/)
+  assert.doesNotMatch(board, /:reduced-motion=/)
+  assert.doesNotMatch(app, /:reduced-motion=/)
   assert.match(overlay, /const MAX_EFFECTS = 24/)
   assert.match(overlay, /\['fx:move', payload => this\.onMove\(payload\)\]/)
   assert.match(overlay, /\['fx:hard-drop', payload => this\.onDrop\(payload\)\]/)
@@ -81,7 +81,7 @@ test('FX overlay is optional, bounded and cleans up on all relevant lifecycles',
   assert.match(overlay, /beforeUnmount\(\)/)
   assert.match(overlay, /clearTimeout\(timer\)/)
   assert.match(overlay, /gameBus\.off\(type, handler\)/)
-  assert.match(overlay, /this\.reducedMotion \|\| this\.osReducedMotion/)
+  assert.match(overlay, /this\.osReducedMotion/)
 })
 
 test('engine gates cosmetic FX on actual bus consumers, which mitt stores as arrays', () => {
@@ -104,7 +104,7 @@ test('motion/impact styling is opt-in, transparent to touch, and respects both m
   for (const name of ['fx-piece-trace', 'fx-drop-trace', 'fx-lock-flash', 'fx-impact-ring']) {
     assert.ok(fx.includes('@keyframes ' + name), name)
   }
-  assert.match(fx, /\.jstet-app\.fx-enabled\.reduce-motion \.tetcolor-fx-layer/)
+  assert.doesNotMatch(fx, /\.jstet-app\.fx-enabled\.reduce-motion/)
   assert.match(fx, /@media \(prefers-reduced-motion: reduce\)/)
   assert.match(app, /@import '\.\/styles\/tetcolor-motion-fx\.styl'/)
 })

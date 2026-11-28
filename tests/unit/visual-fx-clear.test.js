@@ -154,7 +154,7 @@ test('clear FX overlay uses bounded cell animations with no new sound or gamepla
   assert.match(overlay, /order: values\.mode === 'classic' \? cell\.column : Math\.min\(order\+\+, 9\)/)
   assert.match(overlay, /this\.add\('clear', payload\.cells\)/)
   assert.match(overlay, /const MAX_EFFECTS = 24/)
-  assert.match(overlay, /this\.reducedMotion \|\| this\.osReducedMotion/)
+  assert.match(overlay, /this\.osReducedMotion/)
   assert.match(css, /\.jstet-app\.fx-enabled \.tetcolor-fx-cell--charge/)
   assert.match(css, /\.jstet-app\.fx-enabled \.tetcolor-fx-cell--clear/)
   assert.match(css, /@keyframes fx-clear-charge/)

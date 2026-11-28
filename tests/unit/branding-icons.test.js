@@ -13,7 +13,8 @@ const inspectPng = path => {
   const width = bytes.readUInt32BE(16)
   const height = bytes.readUInt32BE(20)
   assert.equal(bytes[24], 8) // 8 bits per sample
-  assert.equal(bytes[25], 6) // RGBA
+  assert.ok(bytes[25] === 2 || bytes[25] === 6, path) // RGB or RGBA
+  const channels = bytes[25] === 6 ? 4 : 3
   const parts = []
   let pos = 8
   while (pos < bytes.length) {
@@ -25,19 +26,16 @@ const inspectPng = path => {
   }
   assert.ok(parts.length > 0, path)
   const pixels = inflateSync(Buffer.concat(parts))
-  assert.equal(pixels.length, height * (width * 4 + 1), path)
+  assert.equal(pixels.length, height * (width * channels + 1), path)
   return { width, height }
 }
 
-test('browser favicon uses branded SVG and ICO fallback rather than Vue', () => {
+test('browser favicon uses PNG artwork and ICO fallback rather than Vue', () => {
   const html = read('index.html').toString('utf8')
-  const svg = read('public/favicon.svg').toString('utf8')
-  assert.match(html, /rel="icon" type="image\/svg\+xml" href="\.\/favicon\.svg\?v=2"/)
-  assert.match(html, /rel="alternate icon" type="image\/x-icon" href="\.\/favicon\.ico\?v=2"/)
-  assert.match(svg, /<title>JSTET<\/title>/)
-  assert.match(svg, /<rect x="25" y="11"/)
-  assert.match(svg, /<rect x="43" y="29"/)
-  assert.doesNotMatch(svg, /vue|Vue/)
+  assert.match(html, /rel="icon" type="image\/png" sizes="32x32" href="\.\/img\/icons\/favicon-32x32\.png\?v=3"/)
+  assert.match(html, /rel="alternate icon" type="image\/x-icon" href="\.\/favicon\.ico\?v=3"/)
+  assert.doesNotMatch(html, /favicon\.svg/)
+  assert.doesNotMatch(html, /vue|Vue/)
 })
 
 test('ICO embeds usable PNG artwork at favicon sizes', () => {
@@ -73,6 +71,8 @@ test('PWA manifest and Apple touch icon point to branded files', () => {
   assert.ok(manifest.icons.some(icon => icon.src.includes('192x192.png')))
   assert.ok(manifest.icons.some(icon => icon.src.includes('512x512.png')))
   assert.match(html, /rel="apple-touch-icon" sizes="180x180"/)
-  const safari = read('public/img/icons/safari-pinned-tab.svg').toString('utf8')
-  assert.match(safari, /<title>JSTET<\/title>/)
+  assert.doesNotMatch(html, /mask-icon/)
+  assert.doesNotMatch(html, /safari-pinned-tab\.svg/)
+  assert.throws(() => read('public/favicon.svg'))
+  assert.throws(() => read('public/img/icons/safari-pinned-tab.svg'))
 })

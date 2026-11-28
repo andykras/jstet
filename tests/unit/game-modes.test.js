@@ -70,6 +70,8 @@ test('only supported visual preferences are saved and loaded', () => {
   assert.equal(savePreferences(value, storage), true)
   assert.deepEqual(loadPreferences(storage), normalizePreferences(value))
   assert.equal(loadPreferences(storage).injection, undefined)
+  assert.equal(loadPreferences(storage).reducedMotion, undefined)
+  assert.equal(JSON.parse(raw).preferences.reducedMotion, undefined)
   assert.equal(JSON.parse(raw).version, 1)
 })
 

@@ -4,7 +4,6 @@
          'theme-' + preferences.theme,
          'touch-mode-' + preferences.touchControlsMode,
          {
-           'reduce-motion': preferences.reducedMotion,
            'fx-enabled': preferences.visualFxEnabled && !naiveImplementation,
            'is-running': status === 'running' && !naiveImplementation,
            'is-paused': status === 'paused',
@@ -157,7 +156,7 @@
           <div ref="wellContainer"
                class="board-panel__well">
             <tetcolor :visual-fx="preferences.visualFxEnabled"
-                      :reduced-motion="preferences.reducedMotion" />
+                      :smooth-movement="preferences.smoothMovement" />
           </div>
           <MobileTouchSurface v-if="preferences.touchControlsMode === 'gestures'"
                               ref="mobileTouchSurface"
@@ -166,8 +165,7 @@
                               :touch-fx-enabled="preferences.touchFxEnabled"
                               :show-hints="preferences.showTouchHints"
                               :hint-games-seen="preferences.touchHintGamesSeen"
-                              @hint-game-start="countTouchHintGame"
-                              :reduced-motion="preferences.reducedMotion" />
+                              @hint-game-start="countTouchHintGame" />
           <Transition name="state-overlay">
             <div v-if="(status === 'paused' || status === 'gameOver') && !settingsOpen && !leaderboardOpen"
                  class="game-state-overlay"
@@ -208,7 +206,7 @@
                           class="arcade-button"
                           @click="openLeaderboard">
                     {{ rankableLastRun && (scoreSubmission.status === 'idle' || scoreSubmission.status === 'error')
-                      ? 'Publish score' : 'Leaderboard' }}</button>
+                      ? 'Publish score' : 'Leaderboard (L)' }}</button>
                 </div>
               </div>
             </div>
@@ -284,10 +282,11 @@
           </label>
           <label class="settings-check">
             <input type="checkbox"
-                   v-model="preferences.reducedMotion"
+                   v-model="preferences.smoothMovement"
                    @change="persistPreferences">
-            Reduced motion
+            Smooth movement
           </label>
+          <p class="settings-hint">Smooth movement affects automatic falling only.</p>
         </fieldset>
 
         <fieldset class="settings-group">
