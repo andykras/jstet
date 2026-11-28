@@ -31,7 +31,7 @@ test('all three modes switch immediately without a confirmation dialog', () => {
 test('the settings use live preferences', () => {
   const app = read('src/App.vue')
   assert.match(app, /v-model="preferences.theme"/)
-  assert.match(app, /v-model="preferences.reducedMotion"/)
+  assert.doesNotMatch(app, /v-model="preferences.reducedMotion"|Reduced motion/)
   assert.match(app, /v-model="preferences.singleBlock"/)
   assert.match(app, /singleBlock: this\.preferences\.singleBlock/)
   assert.match(app, /savePreferences\(this\.preferences\)/)
@@ -76,11 +76,11 @@ test('Classic HUD and next-piece preview derive from live Vuex game state', () =
   assert.match(engine, /\$bus.emit\('score', game.score\)/)
 })
 
-test('visual themes and reduced motion are independent of board state', () => {
+test('visual themes preserve the OS-level reduced-motion preference', () => {
   const shell = read('src/styles/arcade-shell.styl')
   const cells = read('src/styles/game-cells.styl')
   assert.match(shell, /\.jstet-app\.theme-prism/)
-  assert.match(shell, /\.jstet-app\.reduce-motion/)
+  assert.match(shell, /@media \(prefers-reduced-motion: reduce\)/)
   assert.match(cells, /var\(--cell-7, #ffac65\)/)
   assert.match(cells, /var\(--cell-1, #89fb6e\)/)
 })
