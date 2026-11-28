@@ -122,6 +122,8 @@ test('floating piece uses original empty-cell edge ownership, without doubled la
   assert.ok(geometry.blocks.every(tile => !tile.classes.Nundefined))
   assert.deepEqual(geometry.edges.map(edge => edge.key).sort(),
     ['left:0:0', 'bottom:0:0', 'bottom:1:0', 'left:1:1'].sort())
+  assert.equal(geometry.edges.find(edge => edge.key === 'bottom:0:0').joinLeft, true)
+  assert.equal(geometry.edges.find(edge => edge.key === 'bottom:1:0').joinLeft, false)
 
   // Cell at (3,3) directly BELOW bottom-left piece cell (3,4).
   // Its own top border owns that contact; no extra moving bottom edge.
@@ -133,6 +135,7 @@ test('floating piece uses original empty-cell edge ownership, without doubled la
   assert.ok(!geometry.edges.some(edge => edge.key === 'bottom:0:0'))
   assert.ok(!geometry.edges.some(edge => edge.key === 'left:0:0'))
   assert.ok(geometry.edges.some(edge => edge.key === 'bottom:1:0'))
+  assert.equal(geometry.edges.find(edge => edge.key === 'bottom:1:0').joinLeft, false)
 
   // A ragged or rotated piece must never manufacture neutral/grey blocks.
   const ragged = Piece([[0, 7], [5]], 4)
