@@ -43,8 +43,9 @@
              class="gravity-piece__edge"
              :class="'gravity-piece__edge--' + edge.side"
              :style="{
-               left: `calc(${edge.x} * var(--jstet-cell-size) - ${edge.side === 'left' ? '1px' : '0px'})`,
-               bottom: `calc(${edge.y} * var(--jstet-cell-size) - ${edge.side === 'bottom' ? '1px' : '0px'})`
+               left: `calc(${edge.x} * var(--jstet-cell-size) - ${edge.side === 'left' || edge.joinLeft ? '1px' : '0px'})`,
+               bottom: `calc(${edge.y} * var(--jstet-cell-size) - ${edge.side === 'bottom' ? '1px' : '0px'})`,
+               width: edge.side === 'bottom' ? `calc(var(--jstet-cell-size) + ${edge.joinLeft ? '1px' : '0px'})` : undefined
              }"></div>
       </div>
     </div>
