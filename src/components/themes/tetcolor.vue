@@ -167,9 +167,11 @@ export default {
         const baseBottom = layerBottom - (item.Y - 1) * this.cellSize
         const offset = progress * this.cellSize
         const dpr = window.devicePixelRatio || 1
-        // Snap the resulting screen-space edge, not the relative offset.
-        // This accounts for a fractional board origin and variable cell size.
-        const snapped = Math.round((baseBottom + offset) * dpr) / dpr - baseBottom
+        // Keep zero offset exactly at the CSS grid origin. Snap the motion
+        // in screen-space device pixels RELATIVE to that origin so borders
+        // retain the same raster phase as settled tiles at every step.
+        const snapped = (Math.round((baseBottom + offset) * dpr) -
+          Math.round(baseBottom * dpr)) / dpr
         element.style.transform = `translate3d(0, ${snapped}px, 0)`
       }
       this.gravityFrame = requestAnimationFrame(this.paintGravity)
