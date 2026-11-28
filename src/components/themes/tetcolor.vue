@@ -64,17 +64,24 @@ export default {
       const blocks = []
       for (let y = 0; y < shape.size; y++) {
         for (let x = 0; x < shape.size; x++) {
-          if (shape.get(x, y, item.R) <= 0) continue
-          // The board excludes wall/floor rows; the layer clips spawn cells
-          // outside the playable window in the same way as the regular grid.
-          const boardX = item.X + x + 1
-          const boardY = item.Y + y + 1
-          if (boardX <= 1 || boardX >= cells.width || boardY <= 1 || boardY > cells.height) continue
+          const color = shape.get(x, y, item.R)
+          if (color <= 0) continue
+          // Render the full shape even while its upper cells are still
+          // outside the visible well at spawn. CSS positioning lets those
+          // cells enter naturally instead of deleting them on rotation.
+          // Read colors and neighbors from the rotated piece itself:
+          // getWellValue() is only defined for board rows within the well.
           blocks.push({
             key: x + ':' + y,
             x,
             y,
-            classes: this.getThemeClass(boardX, boardY, true)
+            classes: {
+              ['N' + color]: true,
+              item: true,
+              left: shape.get(x - 1, y, item.R) > 0,
+              bottom: shape.get(x, y - 1, item.R) > 0,
+              'fx-active': this.visualFx
+            }
           })
         }
       }
@@ -200,7 +207,9 @@ export default {
   inset 0
   z-index 1
   pointer-events none
-  overflow hidden
+  // Spawned pieces can extend over the rim until their cells enter the well.
+  // Clipping here made rotated upper rows appear to disappear.
+  overflow visible
 
 .gravity-piece
   position absolute
