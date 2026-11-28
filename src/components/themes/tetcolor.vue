@@ -24,13 +24,24 @@
              left: `calc((${activePiece.X} - 1) * var(--jstet-cell-size))`,
              bottom: `calc((${activePiece.Y} - 1) * var(--jstet-cell-size))`
            }">
-        <div v-for="cell in activePiece.cells"
+        <div v-for="cell in activePiece.blocks"
              :key="cell.key"
              class="game-cell gravity-piece__cell"
              :class="cell.classes"
              :style="{
                left: `calc(${cell.x} * var(--jstet-cell-size))`,
                bottom: `calc(${cell.y} * var(--jstet-cell-size))`
+             }"></div>
+        <!-- In the legacy grid, the EMPTY cell to the left/below draws these
+             edges. The moving piece has no such cells, so draw only exposed
+             edges once at the original grid coordinates. -->
+        <div v-for="edge in activePiece.edges"
+             :key="edge.key"
+             class="gravity-piece__edge"
+             :class="'gravity-piece__edge--' + edge.side"
+             :style="{
+               left: `calc(${edge.x} * var(--jstet-cell-size) - ${edge.side === 'left' ? '1px' : '0px'})`,
+               bottom: `calc(${edge.y} * var(--jstet-cell-size) - ${edge.side === 'bottom' ? '1px' : '0px'})`
              }"></div>
       </div>
     </div>
@@ -42,7 +53,7 @@
 
 <script>
 import { mapGetters } from 'vuex'
-import { isActivePieceCell } from '@/utils/visualFx.js'
+import { isActivePieceCell, getFloatingPieceGeometry } from '@/utils/visualFx.js'
 import { game } from '@/utils/game.js'
 import VisualFxOverlay from '@/components/VisualFxOverlay.vue'
 import BonusRewardOverlay from '@/components/BonusRewardOverlay.vue'
@@ -67,33 +78,10 @@ export default {
       const shape = pieces[item.T]
       if (!shape) return null
 
-      const blocks = []
-      for (let y = 0; y < shape.size; y++) {
-        for (let x = 0; x < shape.size; x++) {
-          const color = shape.get(x, y, item.R)
-          // Piece.get() can return undefined for missing/ragged cells. Only
-          // strictly positive values are blocks; never paint Nundefined tiles.
-          if (!(color > 0)) continue
-          // Render the full shape even while its upper cells are still
-          // outside the visible well at spawn. CSS positioning lets those
-          // cells enter naturally instead of deleting them on rotation.
-          // Read colors and neighbors from the rotated piece itself:
-          // getWellValue() is only defined for board rows within the well.
-          blocks.push({
-            key: x + ':' + y,
-            x,
-            y,
-            classes: {
-              ['N' + color]: true,
-              item: true,
-              left: shape.get(x - 1, y, item.R) > 0,
-              bottom: shape.get(x, y - 1, item.R) > 0,
-              'fx-active': this.visualFx
-            }
-          })
-        }
-      }
-      return { X: item.X, Y: item.Y, cells: blocks }
+      // Keep above-rim cells in the layer; the helper also reproduces the
+      // original border ownership at contacts with the settled field.
+      void this.$store.state.lines
+      return { X: item.X, Y: item.Y, ...getFloatingPieceGeometry(shape, item, cells, this.visualFx) }
     }
   },
   watch: {
@@ -192,14 +180,19 @@ export default {
       const valR = valueAt(x + 1, y)
       const valD = valueAt(x, y - 1)
 
+      // When the active tile is rendered in the floating layer, don't draw
+      // the settled-only empty cell's right/top border underneath it: those
+      // edges belong to the moving tile, not a second border in the grid.
+      const floatingHere = this.smoothMovement && val == 0 &&
+        isActivePieceCell(x, y, this.$store.state.pieces, this.$store.state.item)
       return {
         ['N' + val]: val != -1,
         item: val != 0,
         left: (val != 0 && valL != 0) || valL == 0,
         bottom: (val != 0 && valD != 0) || valD == 0,
         empty: val == 0,
-        right: val == 0 && valR != 0,
-        top: val == 0 && valU != 0,
+        right: !floatingHere && val == 0 && valR != 0,
+        top: !floatingHere && val == 0 && valU != 0,
         'fx-active': !this.smoothMovement && this.visualFx && val > 0 &&
           isActivePieceCell(x, y, this.$store.state.pieces, this.$store.state.item)
       }
@@ -247,4 +240,17 @@ export default {
   &__cell
     position absolute
     pointer-events none
+
+  &__edge
+    position absolute
+    background var(--cell-empty-edge, rgba(18, 23, 47, 0.8))
+    pointer-events none
+
+    &--left
+      width 1px
+      height var(--jstet-cell-size)
+
+    &--bottom
+      height 1px
+      width var(--jstet-cell-size)
 </style>
