@@ -35,7 +35,9 @@ are used and no presentation RAF loop runs.
 - An independent presentation-only RAF applies **one**
   `translate3d(x, y, 0)` to the piece wrapper. Both X and Y are taken
   from authoritative Vuex piece coordinates; only ordinary gravity adds
-  a fractional Y offset, derived from the engine's actual clock.
+  a fractional Y offset, derived from the engine's actual clock. The
+  *painted* Y is snapped to a physical device pixel (`devicePixelRatio`)
+  to prevent antialiasing fringes on the 1px cell borders.
   No per-frame Vuex mutations, bus events or board cloning are introduced.
 - Pause, reduced motion (either in Settings or at OS level), hidden tabs and
   blocked downward motion snap to the integer position. Element measurements
