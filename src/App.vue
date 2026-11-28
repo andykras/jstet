@@ -157,6 +157,7 @@
           <div ref="wellContainer"
                class="board-panel__well">
             <tetcolor :visual-fx="preferences.visualFxEnabled"
+                      :smooth-movement="preferences.smoothMovement"
                       :reduced-motion="preferences.reducedMotion" />
           </div>
           <MobileTouchSurface v-if="preferences.touchControlsMode === 'gestures'"
@@ -284,10 +285,17 @@
           </label>
           <label class="settings-check">
             <input type="checkbox"
+                   v-model="preferences.smoothMovement"
+                   @change="persistPreferences">
+            Smooth movement
+          </label>
+          <label class="settings-check">
+            <input type="checkbox"
                    v-model="preferences.reducedMotion"
                    @change="persistPreferences">
             Reduced motion
           </label>
+          <p class="settings-hint">Smooth movement affects automatic falling only. Reduced motion minimizes animations and takes priority.</p>
         </fieldset>
 
         <fieldset class="settings-group">
