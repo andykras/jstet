@@ -154,6 +154,13 @@ export function attachSounds(bus, {
           activeSources.delete(source)
           source.disconnect()
           gain.disconnect()
+          // Release the audio session when the last short effect finishes.
+          if (!activeSources.size && context.state === 'running') {
+            try {
+              const promise = context.suspend()
+              if (promise && typeof promise.catch === 'function') promise.catch(() => {})
+            } catch (_) {}
+          }
         }
         activeSources.add(source)
         source.start()
