@@ -56,11 +56,15 @@ export function getFloatingPieceGeometry(shape, item, settled, fx = false) {
       // No exterior duplicate when another tile (moving or settled) already
       // owns the seam. The invisible wall and floor are excluded from the well
       // and the frame provides their outer boundary.
-      if (worldX > 1 && !pieceLeft && (left == null || left === 0)) {
+      const exposedLeft = worldX > 1 && !pieceLeft && (left == null || left === 0)
+      if (exposedLeft) {
         edges.push({ key: 'left:' + x + ':' + y, x, y, side: 'left' })
       }
       if (worldY > 1 && !pieceBelow && (below == null || below === 0)) {
-        edges.push({ key: 'bottom:' + x + ':' + y, x, y, side: 'bottom' })
+        // Close the 1px corner where the separately painted left/bottom edges
+        // meet. Without this, the bottom edge starts just to the right of
+        // the exposed left edge, leaving a tiny missing square.
+        edges.push({ key: 'bottom:' + x + ':' + y, x, y, side: 'bottom', joinLeft: exposedLeft })
       }
     }
   }
