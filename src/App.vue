@@ -155,7 +155,8 @@
                  aria-label="Playing field">
           <div ref="wellContainer"
                class="board-panel__well">
-            <tetcolor :visual-fx="preferences.visualFxEnabled" />
+            <tetcolor :visual-fx="preferences.visualFxEnabled"
+                      :smooth-movement="preferences.smoothMovement" />
           </div>
           <MobileTouchSurface v-if="preferences.touchControlsMode === 'gestures'"
                               ref="mobileTouchSurface"
@@ -279,6 +280,13 @@
                    @change="persistPreferences">
             Visual effects
           </label>
+          <label class="settings-check">
+            <input type="checkbox"
+                   v-model="preferences.smoothMovement"
+                   @change="persistPreferences">
+            Smooth movement
+          </label>
+          <p class="settings-hint">Smooth movement affects automatic falling only.</p>
         </fieldset>
 
         <fieldset class="settings-group">
