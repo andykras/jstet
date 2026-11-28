@@ -23,9 +23,12 @@ keeps the existing 10 ms setting; Hard Drop stays instant.
   it performs a **read-only collision check against the next gravity row**
   using the same occupancy conditions as the engine's `set()` logic.
 - `src/components/themes/tetcolor.vue` paints the active piece in a
-  separate, non-interactive, clipped layer. The base grid keeps its layout
-  and adjacency information but hides the active cells underneath the layer.
-  The layer's blocks reuse the normal `game-cell` classes and theme colors.
+  separate, non-interactive layer. The base grid draws settled cells only;
+  active cells are rendered once, with their own colors and adjacency borders.
+  Above-rim spawn cells remain in the overlay during immediate rotations
+  instead of being discarded by a board-coordinate filter. The active layer
+  intentionally allows overflow above the well until the whole piece enters
+  the playable area. This is purely visual; spawn Y and physics are unchanged.
 - An independent presentation-only RAF applies **one**
   `translate3d(x, y, 0)` to the piece wrapper. Both X and Y are taken
   from authoritative Vuex piece coordinates; only ordinary gravity adds
