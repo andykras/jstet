@@ -36,10 +36,11 @@ are used and no presentation RAF loop runs.
   `bottom` using exactly the same `--jstet-cell-size` geometry as the
   settled grid. A presentation-only RAF applies **only the fractional
   downward offset** with `translate3d(0, dy, 0)`, derived from the
-  existing gravity clock. The final screen-space Y position is aligned to
-  the physical device pixel (`devicePixelRatio`) including the board
-  origin; rounding only the relative offset or transforming the entire
-  X/Y position caused faint border fringes and differences on landing.
+  existing gravity clock. The offset is quantized in screen-space device
+  pixels (`devicePixelRatio`) **relative to the grid origin**, so it is
+  exactly zero at each integer step and preserves the same subpixel raster
+  phase as settled tiles. Transforming the entire X/Y position instead
+  caused faint border fringes and differences on landing.
   No per-frame Vuex mutations, bus events or board cloning are introduced.
 - Pause, reduced motion (either in Settings or at OS level), hidden tabs and
   blocked downward motion snap to the integer position. Element measurements
