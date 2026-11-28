@@ -11,7 +11,10 @@ interval) with a smooth descent at **the same effective speed**. Do not
 change simulation, collision, lock, input timing, clears or scoring.
 
 This is NOT interpolation for Soft Drop or horizontal controls. Soft Drop
-keeps the existing 10 ms setting; Hard Drop stays instant.
+keeps the existing 10 ms setting; Hard Drop stays instant. The feature is
+**opt-in**: Appearance → Smooth movement, default OFF, persisted in existing
+v1 preferences. With it OFF, the original one-grid renderer and cell classes
+are used and no presentation RAF loop runs.
 
 ## Implementation
 
@@ -34,8 +37,12 @@ keeps the existing 10 ms setting; Hard Drop stays instant.
   from authoritative Vuex piece coordinates; only ordinary gravity adds
   a fractional Y offset, derived from the engine's actual clock.
   No per-frame Vuex mutations, bus events or board cloning are introduced.
-- Pause, reduced motion, hidden tabs and blocked downward motion snap to
-  the integer position. Element measurements are refreshed on resize.
+- Pause, reduced motion (either in Settings or at OS level), hidden tabs and
+  blocked downward motion snap to the integer position. Element measurements
+  are refreshed on resize. Reduced motion takes precedence over Smooth movement.
+- Empty and ragged cells are filtered with `color > 0`; a formerly used
+  `color <= 0` guard unintentionally let `undefined` through and generated
+  grey `Nundefined` blocks around some rotated shapes.
 - Legacy `stakan.vue` is unchanged.
 
 ## Why predictive interpolation
@@ -55,8 +62,10 @@ engine performs the next discrete step.
 - Normal gravity should look continuous at low levels and retain its
   level-based cadence. Soft Drop should feel as it does on master.
 - Compare TetColor and Classic on desktop and phone, with Visual FX OFF
-  and Reduced Motion OFF. Check pause/resume, walls, floor, turning,
-  fast sideways input, fresh spawns, clears, level changes and Game Over.
+  and Reduced Motion OFF. Toggle Smooth movement OFF/ON mid-session and after
+  reloading to confirm persistence and exact baseline fallback. Check
+  pause/resume, walls, floor, turning, large ragged pieces, fast sideways
+  input, fresh spawns, clears, level changes and Game Over.
 - Check Reduced Motion ON (including the OS setting): no fractional
   movement should be rendered.
 - The full regression/test/QA cycle has intentionally not been run;
