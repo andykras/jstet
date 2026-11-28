@@ -20,6 +20,53 @@ export function isActivePieceCell(x, y, pieces, item) {
   return piece.get(px, py, item.R) > 0
 }
 
+// Build visual-only cells and exterior edges for the interpolated piece.
+// In the original one-grid renderer *filled* cells never own their left or
+// bottom borders: the neighboring empty/settled cells paint those edges.
+// Reusing the filled-cell border with left/bottom restored moves its outline
+// inward by 1px and doubles seams when the piece touches settled tiles.
+// The floating layer has no rendered empty neighbors, so it must draw just
+// the genuinely exposed exterior edges at those neighbors' coordinates.
+export function getFloatingPieceGeometry(shape, item, settled, fx = false) {
+  if (!shape || !item || !settled) return { blocks: [], edges: [] }
+  const blocks = []
+  const edges = []
+  for (let y = 0; y < shape.size; y++) {
+    for (let x = 0; x < shape.size; x++) {
+      const color = shape.get(x, y, item.R)
+      if (!(color > 0)) continue
+      blocks.push({
+        key: x + ':' + y, x, y,
+        classes: {
+          ['N' + color]: true,
+          item: true,
+          left: true, // original filled tiles omit left and bottom
+          bottom: true,
+          'fx-active': fx
+        }
+      })
+
+      const worldX = item.X + x
+      const worldY = item.Y + y
+      const left = settled[worldY]?.[worldX - 1]
+      const below = settled[worldY - 1]?.[worldX]
+      const pieceLeft = shape.get(x - 1, y, item.R) > 0
+      const pieceBelow = shape.get(x, y - 1, item.R) > 0
+
+      // No exterior duplicate when another tile (moving or settled) already
+      // owns the seam. The invisible wall and floor are excluded from the well
+      // and the frame provides their outer boundary.
+      if (worldX > 1 && !pieceLeft && (left == null || left === 0)) {
+        edges.push({ key: 'left:' + x + ':' + y, x, y, side: 'left' })
+      }
+      if (worldY > 1 && !pieceBelow && (below == null || below === 0)) {
+        edges.push({ key: 'bottom:' + x + ':' + y, x, y, side: 'bottom' })
+      }
+    }
+  }
+  return { blocks, edges }
+}
+
 // Snapshot just the occupied cells of one piece for transient visuals.
 // Never hand the FX layer a mutable reference to live piece/board arrays.
 export function getPieceFxCells(item, pieces, dimensions) {
