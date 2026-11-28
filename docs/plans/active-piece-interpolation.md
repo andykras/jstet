@@ -32,12 +32,14 @@ are used and no presentation RAF loop runs.
   instead of being discarded by a board-coordinate filter. The active layer
   intentionally allows overflow above the well until the whole piece enters
   the playable area. This is purely visual; spawn Y and physics are unchanged.
-- An independent presentation-only RAF applies **one**
-  `translate3d(x, y, 0)` to the piece wrapper. Both X and Y are taken
-  from authoritative Vuex piece coordinates; only ordinary gravity adds
-  a fractional Y offset, derived from the engine's actual clock. The
-  *painted* Y is snapped to a physical device pixel (`devicePixelRatio`)
-  to prevent antialiasing fringes on the 1px cell borders.
+- The wrapper's integer X/Y position is anchored by CSS `left` and
+  `bottom` using exactly the same `--jstet-cell-size` geometry as the
+  settled grid. A presentation-only RAF applies **only the fractional
+  downward offset** with `translate3d(0, dy, 0)`, derived from the
+  existing gravity clock. The final screen-space Y position is aligned to
+  the physical device pixel (`devicePixelRatio`) including the board
+  origin; rounding only the relative offset or transforming the entire
+  X/Y position caused faint border fringes and differences on landing.
   No per-frame Vuex mutations, bus events or board cloning are introduced.
 - Pause, reduced motion (either in Settings or at OS level), hidden tabs and
   blocked downward motion snap to the integer position. Element measurements
