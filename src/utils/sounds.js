@@ -10,7 +10,7 @@ export function attachSounds(bus, {
     const Constructor = globalThis.AudioContext || globalThis.webkitAudioContext
     return Constructor ? new Constructor() : null
   },
-  loadBuffer = async (context, url) => {
+  loadBuffer = async(context, url) => {
     const response = await fetch(url)
     if (!response.ok) throw new Error('Failed to load sound: ' + url)
     return context.decodeAudioData(await response.arrayBuffer())
