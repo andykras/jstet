@@ -24,14 +24,13 @@
              left: `calc((${activePiece.X} - 1) * var(--jstet-cell-size))`,
              bottom: `calc((${activePiece.Y} - 1) * var(--jstet-cell-size))`
            }">
+        <!-- The FX skin sets .game-cell.item to position:relative, so the
+             explicit inline position preserves overlay geometry when FX is on. -->
         <div v-for="cell in activePiece.blocks"
              :key="cell.key"
              class="game-cell gravity-piece__cell"
              :class="cell.classes"
              :style="{
-               // The opt-in FX skin sets .game-cell.item to position:relative.
-               // Explicit positioning keeps the floating tile in its own
-               // cell coordinates even when Visual effects is enabled.
                position: 'absolute',
                left: `calc(${cell.x} * var(--jstet-cell-size))`,
                bottom: `calc(${cell.y} * var(--jstet-cell-size))`
