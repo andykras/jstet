@@ -69,3 +69,30 @@ test('FX coordinates discard hidden rows, borders, invalid cells and invalid dim
   assert.equal(toVisualFxCell(1, 18), null)
   assert.equal(toVisualFxCell(1, 18, { width: 9.1, height: 19 }), null)
 })
+
+test('smooth gravity opt-in defaults off, persists and preserves the original renderer when disabled', () => {
+  assert.equal(DEFAULT_PREFERENCES.smoothMovement, false)
+  assert.equal(normalizePreferences(null).smoothMovement, false)
+  assert.equal(normalizePreferences({ visualFxEnabled: true }).smoothMovement, false)
+  for (const invalid of ['on', 1, null, [], {}]) {
+    assert.equal(normalizePreferences({ smoothMovement: invalid }).smoothMovement, false)
+  }
+
+  let raw = ''
+  const storage = { getItem: () => raw, setItem: (_, value) => { raw = value } }
+  assert.equal(savePreferences({ smoothMovement: true, reducedMotion: true }, storage), true)
+  assert.equal(loadPreferences(storage).smoothMovement, true)
+  assert.equal(loadPreferences(storage).reducedMotion, true)
+  assert.equal(savePreferences({ smoothMovement: false }, storage), true)
+  assert.equal(loadPreferences(storage).smoothMovement, false)
+
+  const app = read('src/App.vue')
+  const board = read('src/components/themes/tetcolor.vue')
+  assert.match(app, /v-model="preferences\.smoothMovement"/)
+  assert.match(app, /:smooth-movement="preferences\.smoothMovement"/)
+  assert.match(board, /if \(!this\.smoothMovement\) return null/)
+  assert.match(board, /this\.smoothMovement \? this\.getSettledValue : this\.getWellValue/)
+  assert.match(board, /if \(this\.smoothMovement\) this\.startGravityFrames\(\)/)
+  assert.match(board, /if \(!\(color > 0\)\) continue/)
+  assert.doesNotMatch(board, /color <= 0/)
+})
