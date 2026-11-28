@@ -156,9 +156,12 @@ export default {
         const progress = motionDisabled ? 0 : game.visualGravityProgress(performance.now())
         const x = (item.X - 1) * this.cellSize
         const y = (1 - item.Y + progress) * this.cellSize
-        // Move the entire piece in one compositor transform; never animate
-        // the logical cell coordinates or relayout the settled board.
-        element.style.transform = `translate3d(${x}px, ${y}px, 0)`
+        // A fractional transform makes the 1px cell borders anti-alias into
+        // faint dark fringes. Snap only the *painted* Y to a physical pixel:
+        // the gravity clock and logical coordinates stay fully continuous.
+        const dpr = window.devicePixelRatio || 1
+        const crispY = Math.round(y * dpr) / dpr
+        element.style.transform = `translate3d(${x}px, ${crispY}px, 0)`
       }
       this.gravityFrame = requestAnimationFrame(this.paintGravity)
     },
