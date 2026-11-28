@@ -36,7 +36,10 @@ are used and no presentation RAF loop runs.
   position. If the neighbor is a settled tile, its existing right/top border
   remains the only border at the seam (no double-thickness contact).
   Empty background cells behind an active tile do not draw redundant right/
-  top borders against adjacent settled cells.
+  top borders against adjacent settled cells. Where an exposed left edge meets
+  an exposed bottom edge, the bottom edge extends left by 1 CSS pixel to close
+  the otherwise missing corner; this does not extend the seam where there is
+  an adjacent active or settled tile.
   Above-rim spawn cells remain in the overlay during immediate rotations;
   the layer intentionally allows overflow until they enter the playable
   area. Spawn Y and physics are unchanged.
