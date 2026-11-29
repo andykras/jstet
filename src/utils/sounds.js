@@ -137,7 +137,7 @@ export function attachSounds(bus, {
   }
   const syncHum = () => {
     if (!wantsHum()) {
-      stopHum()
+      if (hum) stopHum()
       return
     }
     ensureContext()
