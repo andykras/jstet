@@ -196,7 +196,7 @@ export function attachSounds(bus, {
       initializeEffects()
     }
   })
-  for (const type of ['left:start', 'right:start', 'rotate:start', 'down:start', 'drop']) on(type, input)
+  on('rotate:start', input)
   on('sound:drop', () => playEffect('drop'))
   on('sound:clear', () => playEffect('clear'))
 
