@@ -31,6 +31,7 @@ export function attachSounds(bus, {
   let disposed = false
   let musicOn = !!musicEnabled
   let effectsOn = !!effectsEnabled
+  let effectEpoch = 0
   let audioSession = null
   let previousSessionType = null
 
@@ -126,6 +127,7 @@ export function attachSounds(bus, {
     suspendWhenIdle()
   }
   const stopEffects = () => {
+    effectEpoch++
     for (const node of activeEffects) stopNode(node)
     activeEffects.clear()
     suspendWhenIdle()
@@ -148,8 +150,9 @@ export function attachSounds(bus, {
     if (!audible() || !effectsOn) return
     ensureContext()
     if (!context || failedBuffers.has(name) || !buffers.has(name)) return
+    const epoch = effectEpoch
     const play = () => {
-      if (!audible() || !effectsOn) return
+      if (!audible() || !effectsOn || epoch !== effectEpoch) return
       const node = startNode(name)
       if (node) activeEffects.add(node)
     }
