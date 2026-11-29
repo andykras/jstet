@@ -110,6 +110,7 @@ export const game = {
   bonusHoldUntil: 0,
   gravityHoldStart: 0,
   gravityPauseOffset: 0,
+  visualGravityBlockedCycle: null,
 
   // Configuring a run never mutates the shared defaults or Vuex hot-path data.
   configure(values) {
@@ -150,6 +151,7 @@ export const game = {
     this.gravityHoldStart = 0
     this.gravityPauseOffset = 0
     this.gravityIntervals = {}
+    this.visualGravityBlockedCycle = null
     clearFxCells = EMPTY_FX_CELLS
     this.releaseControls()
     if (this.status !== 'idle') {
@@ -183,6 +185,7 @@ export const game = {
     this.gravityPauseOffset = 0
     this.intervals = {}
     this.gravityIntervals = {}
+    this.visualGravityBlockedCycle = null
     this.started = true
     this.status = 'running'
 
@@ -233,6 +236,13 @@ export const game = {
     const piece = $pieces?.[item.T]
     if (!(period > 0) || !Number.isFinite(counter) || !piece || !$cells) return 0
 
+    // Once a horizontal move encounters a blocked next row, keep the
+    // interpolation off for the rest of that gravity interval. Otherwise
+    // rapid mobile drag alternates between 0 and an almost-complete fall.
+    const blocked = this.visualGravityBlockedCycle
+    if (blocked?.period === period && blocked.counter === counter &&
+      blocked.Y === item.Y && blocked.T === item.T && blocked.N === item.N) return 0
+
     // Never draw the active piece into a blocked cell. This is a read-only
     // equivalent of set()'s collision check at the *next* gravity row.
     const nextY = item.Y - 1
@@ -240,7 +250,10 @@ export const game = {
       const row = $cells[nextY + y]
       if (!row) continue
       for (let x = 0; x < piece.size; x++) {
-        if (piece.get(x, y, item.R) > 0 && row[item.X + x] !== 0) return 0
+        if (piece.get(x, y, item.R) > 0 && row[item.X + x] !== 0) {
+          this.visualGravityBlockedCycle = { period, counter, Y: item.Y, T: item.T, N: item.N }
+          return 0
+        }
       }
     }
 
@@ -473,6 +486,7 @@ const update = (X, Y, R, action = 'gravity') => {
       }
 
       item = next(item.N)
+      game.visualGravityBlockedCycle = null
       // next(item.N)
 
       // reset all timers for next piece, except level timer
