@@ -192,6 +192,27 @@ test('no AudioContext leaves the game playable and does not create HTML audio', 
   sounds.dispose()
 })
 
+test('a late audio-permission resume does not replay a cue after pause', async() => {
+  const { bus, sounds, context, starts } = fixture({ musicEnabled: false, effectsEnabled: true })
+  bus.emit('status', 'running')
+  await loaded()
+  const pending = []
+  context.state = 'suspended'
+  context.resume = () => new Promise(resolve => {
+    pending.push(() => {
+      context.state = 'running'
+      resolve()
+    })
+  })
+  bus.emit('rotate:start')
+  assert.equal(pending.length >= 1, true)
+  bus.emit('status', 'paused')
+  for (const resolve of pending) resolve()
+  await loaded()
+  assert.equal(starts('click'), 0)
+  sounds.dispose()
+})
+
 test('stored master mute migrates to both separate switches', () => {
   assert.equal(normalizePreferences(null).musicEnabled, true)
   assert.equal(normalizePreferences({ soundEnabled: false }).musicEnabled, false)
