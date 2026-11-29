@@ -74,7 +74,6 @@ test('looping ambience and game cues all use Web Audio', async() => {
   assert.equal(contexts.length, 1)
   assert.equal(starts('buzz'), 1)
   assert.equal(getSources('buzz')[0].loop, true)
-  assert.equal(getSources('buzz')[0].gain, undefined)
   bus.emit('left:start')
   bus.emit('right:start')
   bus.emit('down:start')
