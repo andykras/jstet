@@ -41,6 +41,29 @@ port, service, account or CORS:
 
 Apply server config with `sudo lighttpd -tt -f /etc/lighttpd/lighttpd.conf`
 followed by `sudo systemctl restart lighttpd` (never reload on this host).
+
+**Ranking filters are part of the API contract.** The lighttpd 1.4 rewrite
+must use `/api/index.php${qsa}` rather than `/api/index.php`.
+Without `${qsa}`, the rewritten request loses `mode` and `period`;
+PHP then falls back to `tetcolor/week` for every view, making Classic
+and All time incorrectly mirror the weekly TetColor leaderboard.
+When changing the deployed vhost at `/etc/lighttpd/conf.d/97-tetcolor.conf`,
+check all four read-only requests on the public URL:
+
+```sh
+for mode in tetcolor classic; do
+  for period in week all; do
+    curl -fsS "https://tetcolor.andykras.org/api/v1/leaderboard?mode=$mode&period=$period"
+    echo
+  done
+done
+```
+
+Each JSON response must echo the requested `mode` and `period`; compare
+`entries` to confirm historical scores still appear in All time. Do not
+reset or replace `/srv/tetcolor/api-data/state.json`. This routing-only fix
+requires updating the live lighttpd vhost; deploying frontend assets or PHP
+alone will not change the active rewrite rule.
 Build the frontend with `VITE_LEADERBOARD_API_URL=https://tetcolor.andykras.org`.
 
 The PHP endpoint mirrors the Worker contract, validation, 10-second score
