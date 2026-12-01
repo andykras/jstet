@@ -35,20 +35,25 @@ test('build ID stays inside the cabinet rather than the viewport border', () => 
   assert.match(shell, /\.arcade-console\n  position relative/)
 })
 
-test('portrait bonus is lifted into the visible stage instead of hiding below the viewport', () => {
+test('portrait bonus and run rules share a fixed footer without moving the well', () => {
   const mobile = read('src/styles/arcade-mobile-maxfit.styl')
   const portrait = mobile.slice(mobile.indexOf('@media (max-width: 920px) and (orientation: portrait)'))
-  assert.match(portrait, /\.right-column \.game-hud \.hud-stat--bonus\n\s+top auto\n\s+bottom unquote\('clamp\(90px, 14dvh, 170px\)'\)/)
-  // Unlike desktop, the phone bonus is independently positioned over the stage.
+  assert.match(portrait, /grid-template-rows 76px minmax\(0, 1fr\) 30px auto/)
+  assert.match(portrait, /\.game-layout \.right-column \.game-hud \.hud-footer\n\s+grid-area footer/)
+  assert.match(portrait, /\.game-layout \.right-column \.game-hud \.hud-meta\n\s+position static/)
+  assert.match(portrait, /\.right-column \.game-hud \.hud-stat--bonus\n\s+position static\n\s+order 1/)
   const hud = read('src/components/GameHud.vue')
   assert.match(hud, /<div v-if="section !== 'left'"\n\s+class="hud-footer">/)
   assert.match(hud, /@media \(min-width: 921px\)/)
 })
 
-test('portrait mobile well gets breathing room above without shifting or clipping the board', () => {
+test('portrait mobile HUD is above the well in both touch modes', () => {
   const mobile = read('src/styles/arcade-mobile-maxfit.styl')
-  assert.match(mobile, /@media \(max-width: 920px\) and \(orientation: portrait\)/)
-  assert.match(mobile, /\.board-panel__well\n\s+padding-top clamp\(22px, 3\.5dvh, 34px\)\n\s+padding-bottom 0/)
-  assert.match(mobile, /height 100%/)
-  assert.doesNotMatch(mobile, /\.board-panel__well\n\s+transform translateY/)
+  const portrait = mobile.slice(mobile.indexOf('@media (max-width: 920px) and (orientation: portrait)'))
+  assert.match(portrait, /grid-template-areas 'level next score progress' 'stage stage stage stage'/)
+  assert.match(portrait, /\.jstet-app\.touch-mode-gestures \.arcade-console \.game-layout\n\s+grid-template-areas/)
+  assert.match(portrait, /\.board-panel__well\n\s+width 100%\n\s+max-width 100%\n\s+padding 0/)
+  assert.match(portrait, /--mobile-rail: 32px/)
+  assert.match(portrait, /\.jstet-app\.touch-mode-gestures \.board-panel__well\n\s+width unquote\('calc\(100% - 2 \* var\(--mobile-rail\)\)'\)/)
+  assert.doesNotMatch(portrait, /\.board-panel__well\n\s+transform translateY/)
 })
