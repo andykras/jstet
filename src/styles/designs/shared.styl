@@ -1,0 +1,158 @@
+// Experimental skins style existing components without changing their game geometry.
+.jstet-app.design-polished,
+.jstet-app.design-minimal,
+.jstet-app.design-retro
+  --hud-amber: var(--design-accent)
+  --arcade-orange: var(--design-accent)
+  --panel-border: var(--design-line)
+  --panel-bg: var(--design-surface)
+  color var(--design-text)
+
+  .arcade-console::before,
+  .arcade-console::after
+    display none
+
+  .arcade-header
+    box-shadow none
+    border-color var(--design-line)
+
+  .mode-switch
+    background var(--design-surface)
+    border-color var(--design-line)
+    box-shadow none
+
+  .mode-switch__button
+    color var(--design-muted)
+
+  .mode-switch__button[aria-pressed='true']
+    color var(--design-on-accent)
+    background var(--design-accent)
+    box-shadow none
+
+  .arcade-button,
+  .touch-pad__key
+    color var(--design-text)
+    background var(--design-surface)
+    border-color var(--design-line)
+    box-shadow none
+
+    &:hover:not(:disabled),
+    &:active:not(:disabled)
+      color var(--design-text)
+      background var(--design-raised)
+      border-color var(--design-accent)
+
+  .arcade-button--primary,
+  .touch-pad__drop
+    color var(--design-on-accent)
+    background var(--design-accent)
+    border-color var(--design-accent)
+    box-shadow none
+
+    &:hover:not(:disabled),
+    &:active:not(:disabled)
+      color var(--design-on-accent)
+      background var(--design-accent)
+
+  .arcade-button:focus-visible,
+  .mode-switch__button:focus-visible,
+  .touch-pad button:focus-visible
+    outline-color var(--design-accent)
+
+  .panel-heading,
+  .hud-stat__label
+    color var(--design-muted)
+
+  .hud-stat__number
+    color var(--design-text)
+    text-shadow none
+
+  .hud-stat__number--score
+    color var(--design-accent)
+    animation none
+
+  .hud-stat--bonus .hud-stat__number
+    color var(--design-accent)
+
+  .hud-meta__item
+    color var(--design-muted)
+
+  .hud-meta__item--hard
+    color var(--design-accent)
+
+  .board-panel
+    border-color var(--design-line)
+    background var(--design-stage)
+    box-shadow none
+
+  .board-panel__well .tetcolor-board
+    border-color var(--design-accent)
+
+  .touch-pad
+    background var(--design-surface)
+    border-color var(--design-line)
+    box-shadow none
+
+  .touch-pad__arrow,
+  .next-piece
+    filter none
+
+  .arcade-dialog,
+  .leaderboard-dialog,
+  .game-state-overlay__body
+    background var(--design-surface)
+    color var(--design-text)
+    border-color var(--design-line)
+    box-shadow 0 16px 48px rgba(0, 0, 0, .35)
+
+  .game-state-overlay__body h2,
+  .leaderboard-header h2
+    color var(--design-text)
+    text-shadow none
+
+  .game-state-overlay__eyebrow,
+  .game-state-overlay__summary strong,
+  .leaderboard-kicker,
+  .settings-group legend
+    color var(--design-accent)
+
+  .game-state-overlay__summary,
+  .leaderboard-subtitle,
+  .arcade-dialog p
+    color var(--design-muted)
+
+  .settings-group
+    border-color var(--design-line)
+
+  .settings-field select
+    color var(--design-text)
+    background var(--design-stage)
+    border-color var(--design-line)
+
+  .settings-check input
+    accent-color var(--design-accent)
+
+  .leaderboard-tabs,
+  .leaderboard-entry__main,
+  .leaderboard-local,
+  .leaderboard-publish
+    background var(--design-stage)
+    border-color var(--design-line)
+
+  .leaderboard-entry--mine .leaderboard-entry__main
+    border-color var(--design-accent)
+
+// Preserve the existing preview reservation and board border thickness.
+@media (max-width: 920px) and (orientation: portrait)
+  .jstet-app.design-polished,
+  .jstet-app.design-minimal,
+  .jstet-app.design-retro
+    .game-layout .right-column .game-hud .hud-meta
+      align-items center
+
+    .game-layout .right-column .game-hud .hud-footer
+      border-top 1px solid var(--design-line)
+
+    .right-column .game-hud .hud-stat--bonus
+      background var(--design-surface)
+      border-color var(--design-line)

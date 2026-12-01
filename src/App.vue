@@ -2,6 +2,7 @@
   <div class="jstet-app"
        :class="[
          'theme-' + preferences.theme,
+         'design-' + (naiveImplementation ? 'original' : preferences.design),
          'touch-mode-' + preferences.touchControlsMode,
          {
            'fx-enabled': preferences.visualFxEnabled && !naiveImplementation,
@@ -267,6 +268,16 @@
         <fieldset class="settings-group">
           <legend>Appearance</legend>
           <label class="settings-field">
+            <span>Experimental design</span>
+            <select v-model="preferences.design"
+                    @change="persistDesign">
+              <option value="original">Original</option>
+              <option value="polished">A — Polished Arcade</option>
+              <option value="minimal">B — Premium Minimal</option>
+              <option value="retro">C — Hard Retro</option>
+            </select>
+          </label>
+          <label class="settings-field">
             <span>Theme</span>
             <select v-model="preferences.theme"
                     @change="persistPreferences">
@@ -519,6 +530,10 @@ export default {
     togglePause() {
       this.autoPaused = false
       gameBus.emit('pause')
+    },
+
+    persistDesign() {
+      savePreferences(this.preferences)
     },
 
     persistPreferences() {
@@ -888,6 +903,10 @@ export default {
 @import './styles/tetcolor-bonus-fx.styl'
 @import './styles/arcade-touch-surface.styl'
 @import './styles/leaderboard.styl'
+@import './styles/designs/shared.styl'
+@import './styles/designs/polished.styl'
+@import './styles/designs/minimal.styl'
+@import './styles/designs/retro.styl'
 
 // Service-worker updates are opt-in and never interrupt a live game.
 .app-update-notice
