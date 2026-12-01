@@ -96,7 +96,7 @@
     color #ffffff
     box-shadow inset 0 1px rgba(255, 255, 255, .25)
 
-// Portrait: a fixed-height HUD row frees the side rails for the well.
+// Portrait: a compact HUD row with a life-sized preview above the well.
 @media (max-width: 920px) and (orientation: portrait)
   .jstet-app:not(.is-lab)
     height 100dvh
@@ -114,8 +114,11 @@
 
   .game-layout
     grid-template-areas 'level next score progress' 'stage stage stage stage' 'footer footer footer footer' 'touch touch touch touch'
-    grid-template-columns minmax(0, .8fr) minmax(0, 1.15fr) minmax(0, 1.45fr) minmax(0, .9fr)
-    grid-template-rows 56px minmax(0, 1fr) 24px auto
+    // Reserve two preview rows at the maximum possible cell size plus the label.
+    // The bound depends only on the viewport, never the current piece or its measurement.
+    --portrait-hud-height: unquote('min(calc(200vw / var(--board-columns, 7) + 16px), calc((200dvh - 128px) / (var(--board-rows, 18) + 2) + 16px))')
+    grid-template-columns minmax(0, .8fr) minmax(0, 3fr) minmax(0, 1.3fr) minmax(0, .9fr)
+    grid-template-rows var(--portrait-hud-height) minmax(0, 1fr) 24px auto
     min-height 0
     max-height none
     height auto
@@ -124,7 +127,7 @@
   // Keep the HUD and footer rows when the touch pad is hidden.
   .jstet-app.touch-mode-gestures .arcade-console .game-layout
     grid-template-areas 'level next score progress' 'stage stage stage stage' 'footer footer footer footer'
-    grid-template-rows 56px minmax(0, 1fr) 24px
+    grid-template-rows var(--portrait-hud-height) minmax(0, 1fr) 24px
     --mobile-rail: 32px
 
   .dashboard-column,
@@ -144,17 +147,31 @@
     height auto
     min-height 0
     margin 0
-    padding 4px 5px
-    gap 2px
+    padding 0 2px
+    gap 3px
     align-self stretch
     justify-self stretch
-    justify-content start
+    align-items center
+    justify-content center
+    text-align center
+    border 0
+    border-radius 0
+    background transparent
+    box-shadow none
+    backdrop-filter none
+    -webkit-backdrop-filter none
 
   .dashboard-column .game-hud .hud-stat--level
     grid-area level
 
   .dashboard-column .next-panel
     grid-area next
+    padding 0
+    gap 2px
+
+  .dashboard-column .next-panel .panel-heading
+    font-size 9px
+    line-height 11px
 
   .right-column .game-hud .hud-stat--score
     grid-area score
@@ -163,9 +180,15 @@
     grid-area progress
 
   .dashboard-column .next-panel .next-piece
-    // Reserve room for a four-cell preview without resizing the board.
-    --jstet-cell-size: 11px
-    margin auto
+    // The measured playable cell is the only preview scale.
+    --jstet-cell-size: var(--jstet-preview-cell-size, 30px)
+    flex 0 0 auto
+    margin 0
+
+  .dashboard-column .game-hud .hud-stat__number,
+  .right-column .game-hud .hud-stat__number
+    font-size clamp(17px, 4.5vw, 29px)
+    margin 0
 
   .right-column .game-hud .hud-stat__number--score
     font-size clamp(14px, 3.8vw, 23px)
