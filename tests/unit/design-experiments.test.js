@@ -5,9 +5,11 @@ import { DEFAULT_PREFERENCES, normalizePreferences, savePreferences, loadPrefere
 
 const read = path => readFileSync(new URL('../../' + path, import.meta.url), 'utf8')
 
-test('experimental designs are opt-in, validated, and persist independently of theme', () => {
-  assert.equal(DEFAULT_PREFERENCES.design, 'original')
-  assert.equal(normalizePreferences({ design: 'unknown' }).design, 'original')
+test('Polished Arcade is the default and explicit design choices persist independently of theme', () => {
+  assert.equal(DEFAULT_PREFERENCES.design, 'polished')
+  assert.equal(normalizePreferences({}).design, 'polished')
+  assert.equal(normalizePreferences({ theme: 'prism' }).design, 'polished')
+  assert.equal(normalizePreferences({ design: 'unknown' }).design, 'polished')
   let raw
   const storage = { getItem: () => raw, setItem: (key, value) => { raw = value } }
   for (const design of ['original', 'polished', 'minimal', 'retro']) {
@@ -37,4 +39,10 @@ test('experimental styles are isolated and do not override board cell scaling', 
     assert.ok(css.includes('.jstet-app.design-' + design))
     assert.doesNotMatch(css + shared, /--jstet-cell-size|--jstet-preview-cell-size|--board-columns|--board-rows/)
   }
+})
+
+test('Polished Arcade has square well corners without changing cell geometry', () => {
+  const css = read('src/styles/designs/polished.styl')
+  assert.match(css, /\.board-panel__well \.tetcolor-board\n\s+border-radius 0\n/)
+  assert.doesNotMatch(css, /--jstet-cell-size|--board-columns|--board-rows/)
 })

@@ -2,7 +2,7 @@ const KEY = 'jstet.preferences.v1'
 
 export const DEFAULT_PREFERENCES = Object.freeze({
   theme: 'arcade',
-  design: 'original',
+  design: 'polished',
   showHelp: true,
   hardDrop: false,
   soundEnabled: true,
