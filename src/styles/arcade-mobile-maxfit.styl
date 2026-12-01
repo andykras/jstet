@@ -98,15 +98,33 @@
 
 // Portrait: a fixed-height HUD row frees the side rails for the well.
 @media (max-width: 920px) and (orientation: portrait)
+  .jstet-app:not(.is-lab)
+    height 100dvh
+    max-height 100dvh
+    min-height 0
+    overflow hidden
+    padding-bottom unquote('max(4px, env(safe-area-inset-bottom, 0px))')
+
+  .jstet-app:not(.is-lab) .arcade-console
+    display grid
+    grid-template-rows auto minmax(0, 1fr)
+    height 100%
+    min-height 0
+    overflow clip
+
   .game-layout
     grid-template-areas 'level next score progress' 'stage stage stage stage' 'footer footer footer footer' 'touch touch touch touch'
     grid-template-columns minmax(0, .8fr) minmax(0, 1.15fr) minmax(0, 1.45fr) minmax(0, .9fr)
-    grid-template-rows 76px minmax(0, 1fr) 30px auto
+    grid-template-rows 56px minmax(0, 1fr) 24px auto
+    min-height 0
+    max-height none
+    height auto
+    align-self stretch
 
   // Keep the HUD and footer rows when the touch pad is hidden.
   .jstet-app.touch-mode-gestures .arcade-console .game-layout
     grid-template-areas 'level next score progress' 'stage stage stage stage' 'footer footer footer footer'
-    grid-template-rows 76px minmax(0, 1fr) 30px
+    grid-template-rows 56px minmax(0, 1fr) 24px
     --mobile-rail: 32px
 
   .dashboard-column,
@@ -123,11 +141,11 @@
     width 100%
     min-width 0
     max-width 100%
-    height 100%
+    height auto
     min-height 0
     margin 0
-    padding 5px
-    gap 3px
+    padding 4px 5px
+    gap 2px
     align-self stretch
     justify-self stretch
     justify-content start
@@ -146,14 +164,22 @@
 
   .dashboard-column .next-panel .next-piece
     // Reserve room for a four-cell preview without resizing the board.
-    --jstet-cell-size: 13px
+    --jstet-cell-size: 11px
     margin auto
 
   .right-column .game-hud .hud-stat__number--score
     font-size clamp(14px, 3.8vw, 23px)
     overflow-wrap anywhere
 
+  .board-panel
+    height auto
+    min-height 0
+    align-self stretch
+
   .board-panel__well
+    flex 1 1 0
+    height auto
+    min-height 0
     width 100%
     max-width 100%
     padding 0
