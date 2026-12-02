@@ -1,11 +1,9 @@
-// Music and effects are independent. Web Audio keeps effects as short ambient cues
-// instead of asking the browser to play each cue as exclusive media playback.
+// Music and sound effects share one Web Audio context.
 export function attachSounds(bus, {
   enabled = true,
   musicEnabled = enabled,
   effectsEnabled = enabled,
   basePath = import.meta.env?.BASE_URL || './',
-  createAudio = path => new Audio(path),
   createAudioContext = () => {
     const Constructor = globalThis.AudioContext || globalThis.webkitAudioContext
     return Constructor ? new Constructor() : null
@@ -16,196 +14,187 @@ export function attachSounds(bus, {
     return context.decodeAudioData(await response.arrayBuffer())
   }
 } = {}) {
-  const effects = {
-    click: { file: 'click.mp3', volume: 0.3, voices: 3 },
-    drop: { file: 'drop.mp3', volume: 0.45, voices: 2 },
-    clear: { file: 'line2.mp3', volume: 0.55, voices: 2 }
+  const clips = {
+    hum: { file: 'buzz.mp3', volume: 0.12, loop: true },
+    click: { file: 'click.mp3', volume: 0.3 },
+    drop: { file: 'drop.mp3', volume: 0.45 },
+    clear: { file: 'line2.mp3', volume: 0.55 }
   }
-  const makeVoices = (file, volume, count = 1) =>
-    Array.from({ length: count }, () => {
-      const audio = createAudio(basePath + 'sounds/' + file)
-      audio.volume = volume
-      audio.preload = 'auto'
-      return audio
-    })
-
-  const hum = makeVoices('buzz.mp3', 0.12)[0]
-  hum.loop = true
-  const fallback = Object.fromEntries(
-    Object.entries(effects).map(([name, effect]) =>
-      [name, makeVoices(effect.file, effect.volume, effect.voices)])
-  )
-  const positions = new Map()
   const buffers = new Map()
   const failedBuffers = new Set()
-  const activeSources = new Set()
+  const activeEffects = new Set()
   const handlers = []
   let context = null
   let contextAttempted = false
+  let hum = null
   let running = false
   let disposed = false
   let musicOn = !!musicEnabled
   let effectsOn = !!effectsEnabled
-
-  // iOS Safari can mix ambient cues with another app's music. Android support
-  // varies, so this is a best effort rather than a guarantee of audio focus.
+  let effectEpoch = 0
   let audioSession = null
   let previousSessionType = null
-  try {
-    audioSession = typeof navigator === 'undefined' ? null : navigator.audioSession
-    if (audioSession) {
-      previousSessionType = audioSession.type
-      audioSession.type = 'ambient'
-    }
-  } catch (_) {
-    audioSession = null
-  }
 
   const hidden = () => typeof document !== 'undefined' && document.hidden
-  const tryPlay = audio => {
+  const audible = () => running && !hidden() && !disposed
+  const wantsHum = () => audible() && musicOn
+
+  const setAmbientSession = () => {
     try {
-      const promise = audio.play()
-      if (promise && typeof promise.catch === 'function') promise.catch(() => {})
+      audioSession = typeof navigator === 'undefined' ? null : navigator.audioSession
+      if (!audioSession) return
+      previousSessionType = audioSession.type
+      audioSession.type = 'ambient'
     } catch (_) {
-      // Playback may require the first keyboard or touch gesture.
+      audioSession = null
     }
   }
-  const pause = audio => {
-    audio.pause()
-    try {
-      audio.currentTime = 0
-    } catch (_) {
-      // Seeking can fail while an audio file has not loaded.
-    }
-  }
-  const stopFallback = () => {
-    for (const voices of Object.values(fallback)) for (const audio of voices) pause(audio)
-  }
-  const stopEffects = () => {
-    for (const source of activeSources) {
-      try { source.stop() } catch (_) {}
-    }
-    activeSources.clear()
-    stopFallback()
-    if (context && context.state === 'running') {
-      try {
-        const promise = context.suspend()
-        if (promise && typeof promise.catch === 'function') promise.catch(() => {})
-      } catch (_) {}
-    }
-  }
-  const stop = () => {
-    pause(hum)
-    stopEffects()
-  }
-  const syncHum = () => {
-    if (!musicOn || !running || hidden() || disposed) {
-      hum.pause()
-    } else if (hum.paused) {
-      tryPlay(hum)
-    }
-  }
-  const initializeEffects = () => {
-    if (!effectsOn || contextAttempted || disposed) return
+  const ensureContext = () => {
+    if (contextAttempted || disposed || (!musicOn && !effectsOn)) return context
     contextAttempted = true
     try { context = createAudioContext() } catch (_) { context = null }
-    if (!context) return
-
-    for (const [name, effect] of Object.entries(effects)) {
+    if (!context) return null
+    setAmbientSession()
+    for (const [name, clip] of Object.entries(clips)) {
       Promise.resolve()
-        .then(() => loadBuffer(context, basePath + 'sounds/' + effect.file))
+        .then(() => loadBuffer(context, basePath + 'sounds/' + clip.file))
         .then(buffer => {
-          if (!disposed) buffers.set(name, buffer)
+          if (disposed) return
+          buffers.set(name, buffer)
+          if (name === 'hum') syncHum()
         })
         .catch(() => {
-          // A failed decode should not remove sound from older browsers.
           if (!disposed) failedBuffers.add(name)
         })
     }
+    return context
   }
-  const playFallback = name => {
-    const voices = fallback[name]
-    const index = positions.get(name) || 0
-    positions.set(name, (index + 1) % voices.length)
-    const audio = voices[index]
-    try { audio.currentTime = 0 } catch (_) {}
-    tryPlay(audio)
+  const tryResume = () => {
+    if (!context || !audible() || (!musicOn && !effectsOn) || context.state === 'running') return
+    try {
+      const promise = context.resume()
+      if (promise && typeof promise.catch === 'function') promise.catch(() => {})
+    } catch (_) {
+      // Autoplay restrictions may require the next user gesture.
+    }
   }
-  const playEffect = name => {
-    if (!running || !effectsOn || hidden() || disposed) return
-    initializeEffects()
-    if (!context || failedBuffers.has(name)) {
-      playFallback(name)
+  const suspendWhenIdle = () => {
+    if (!context || context.state !== 'running' || hum || activeEffects.size) return
+    try {
+      const promise = context.suspend()
+      if (promise && typeof promise.catch === 'function') promise.catch(() => {})
+    } catch (_) {}
+  }
+  const stopNode = node => {
+    if (!node) return
+    node.source.onended = null
+    try { node.source.stop() } catch (_) {}
+    try { node.source.disconnect() } catch (_) {}
+    try { node.gain.disconnect() } catch (_) {}
+  }
+  const startNode = name => {
+    if (!context || !buffers.has(name)) return null
+    const clip = clips[name]
+    try {
+      const source = context.createBufferSource()
+      const gain = context.createGain()
+      source.buffer = buffers.get(name)
+      source.loop = !!clip.loop
+      gain.gain.value = clip.volume
+      source.connect(gain)
+      gain.connect(context.destination)
+      const node = { source, gain }
+      source.onended = () => {
+        if (name === 'hum') {
+          if (hum === node) hum = null
+        } else {
+          activeEffects.delete(node)
+        }
+        try { source.disconnect() } catch (_) {}
+        try { gain.disconnect() } catch (_) {}
+        suspendWhenIdle()
+      }
+      source.start()
+      return node
+    } catch (_) {
+      return null
+    }
+  }
+  const stopHum = () => {
+    const node = hum
+    hum = null
+    stopNode(node)
+    suspendWhenIdle()
+  }
+  const stopEffects = () => {
+    effectEpoch++
+    for (const node of activeEffects) stopNode(node)
+    activeEffects.clear()
+    suspendWhenIdle()
+  }
+  const stop = () => {
+    stopHum()
+    stopEffects()
+    suspendWhenIdle()
+  }
+  const syncHum = () => {
+    if (!wantsHum()) {
+      if (hum) stopHum()
       return
     }
-    const buffer = buffers.get(name)
-    if (!buffer) return // Loading: avoid HTML media taking exclusive audio focus.
-
-    const start = () => {
-      if (!running || !effectsOn || hidden() || disposed) return
-      try {
-        const source = context.createBufferSource()
-        const gain = context.createGain()
-        source.buffer = buffer
-        gain.gain.value = effects[name].volume
-        source.connect(gain)
-        gain.connect(context.destination)
-        source.onended = () => {
-          activeSources.delete(source)
-          source.disconnect()
-          gain.disconnect()
-          // Release the audio session when the last short effect finishes.
-          if (!activeSources.size && context.state === 'running') {
-            try {
-              const promise = context.suspend()
-              if (promise && typeof promise.catch === 'function') promise.catch(() => {})
-            } catch (_) {}
-          }
-        }
-        activeSources.add(source)
-        source.start()
-      } catch (_) {
-        // Do not switch to exclusive HTML playback if the Web Audio context fails.
-      }
+    ensureContext()
+    if (!hum && buffers.has('hum')) hum = startNode('hum')
+    tryResume()
+  }
+  const playEffect = name => {
+    if (!audible() || !effectsOn) return
+    ensureContext()
+    if (!context || failedBuffers.has(name) || !buffers.has(name)) return
+    const epoch = effectEpoch
+    const play = () => {
+      if (!audible() || !effectsOn || epoch !== effectEpoch) return
+      const node = startNode(name)
+      if (node) activeEffects.add(node)
     }
-    if (context.state !== 'running' && typeof context.resume === 'function') {
+    if (context.state === 'running') {
+      play()
+    } else {
       try {
         const promise = context.resume()
-        if (promise && typeof promise.then === 'function') promise.then(start).catch(() => {})
-        else start()
+        if (promise && typeof promise.then === 'function') promise.then(play).catch(() => {})
+        else play()
       } catch (_) {}
-    } else {
-      start()
     }
   }
-  const on = (type, handler) => {
-    bus.on(type, handler)
-    handlers.push([type, handler])
+  const on = (name, handler) => {
+    bus.on(name, handler)
+    handlers.push([name, handler])
   }
-  const input = () => {
-    if (!running || hidden() || disposed) return
+  const wake = () => {
+    if (!audible()) return
     syncHum()
-    playEffect('click')
+    tryResume()
   }
-
   on('status', status => {
     running = status === 'running'
     if (!running) stop()
     else {
+      ensureContext()
       syncHum()
-      initializeEffects()
     }
   })
-  on('rotate:start', input)
+  // Movement and drop may unlock browser audio; only rotation makes a click.
+  for (const name of ['left:start', 'right:start', 'down:start', 'drop']) on(name, wake)
+  on('rotate:start', () => {
+    wake()
+    playEffect('click')
+  })
   on('sound:drop', () => playEffect('drop'))
   on('sound:clear', () => playEffect('clear'))
 
   const onVisibilityChange = () => {
     if (hidden()) stop()
-    else {
-      syncHum()
-      if (running) initializeEffects()
-    }
+    else syncHum()
   }
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibilityChange)
 
@@ -217,16 +206,15 @@ export function attachSounds(bus, {
     setEffectsEnabled(value) {
       effectsOn = !!value
       if (!effectsOn) stopEffects()
-      else if (running) initializeEffects()
+      else if (audible()) ensureContext()
     },
-    // Backward-compatible API for callers that still use one master mute.
     setEnabled(value) {
       this.setMusicEnabled(value)
       this.setEffectsEnabled(value)
     },
     dispose() {
       disposed = true
-      for (const [type, handler] of handlers) bus.off(type, handler)
+      for (const [name, handler] of handlers) bus.off(name, handler)
       if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibilityChange)
       stop()
       if (context) {
