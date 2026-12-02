@@ -96,20 +96,171 @@
     color #ffffff
     box-shadow inset 0 1px rgba(255, 255, 255, .25)
 
-// A little more air above the well in portrait, without translating the
-// board outside its sizing container. Padding reduces the available height
-// when necessary, so even short phones keep every playable row inside.
+// Portrait: a compact HUD row with a life-sized preview above the well.
 @media (max-width: 920px) and (orientation: portrait)
-  .board-panel__well
-    padding-top clamp(22px, 3.5dvh, 34px)
-    padding-bottom 0
+  .jstet-app:not(.is-lab)
+    height 100dvh
+    max-height 100dvh
+    min-height 0
+    overflow hidden
+    padding-bottom unquote('max(4px, env(safe-area-inset-bottom, 0px))')
 
-  // The phone stage is taller than the centered board. Anchoring BONUS at
-  // the stage's bottom puts it below the visible screen on tall devices.
-  // Keep the card beside the well's lower portion instead of the page edge.
+  .jstet-app:not(.is-lab) .arcade-console
+    display grid
+    grid-template-rows auto minmax(0, 1fr)
+    height 100%
+    min-height 0
+    overflow clip
+
+  .game-layout
+    grid-template-areas 'level next score progress' 'stage stage stage stage' 'footer footer footer footer' 'touch touch touch touch'
+    // Reserve two preview rows at the maximum possible cell size plus the label.
+    // The bound depends only on the viewport, never the current piece or its measurement.
+    --portrait-hud-height: unquote('min(calc(200vw / var(--board-columns, 7) + 16px), calc((200dvh - 128px) / (var(--board-rows, 18) + 2) + 16px))')
+    grid-template-columns minmax(0, .8fr) minmax(0, 3fr) minmax(0, 1.3fr) minmax(0, .9fr)
+    grid-template-rows var(--portrait-hud-height) minmax(0, 1fr) 24px auto
+    min-height 0
+    max-height none
+    height auto
+    align-self stretch
+
+  // Keep the HUD and footer rows when the touch pad is hidden.
+  .jstet-app.touch-mode-gestures .arcade-console .game-layout
+    grid-template-areas 'level next score progress' 'stage stage stage stage' 'footer footer footer footer'
+    grid-template-rows var(--portrait-hud-height) minmax(0, 1fr) 24px
+    --mobile-rail: 32px
+
+  .dashboard-column,
+  .right-column,
+  .dashboard-column .game-hud,
+  .right-column .game-hud
+    display contents
+
+  .dashboard-column .game-hud .hud-stat--level,
+  .dashboard-column .next-panel,
+  .right-column .game-hud .hud-stat--score,
+  .right-column .game-hud .hud-stat--progress
+    position static
+    width 100%
+    min-width 0
+    max-width 100%
+    height auto
+    min-height 0
+    margin 0
+    padding 0 2px
+    gap 3px
+    align-self stretch
+    justify-self stretch
+    align-items center
+    justify-content center
+    text-align center
+    border 0
+    border-radius 0
+    background transparent
+    box-shadow none
+    backdrop-filter none
+    -webkit-backdrop-filter none
+
+  .dashboard-column .game-hud .hud-stat--level
+    grid-area level
+
+  .dashboard-column .next-panel
+    grid-area next
+    padding 0
+    gap 2px
+
+  .dashboard-column .next-panel .panel-heading
+    font-size 9px
+    line-height 11px
+
+  .right-column .game-hud .hud-stat--score
+    grid-area score
+
+  .right-column .game-hud .hud-stat--progress
+    grid-area progress
+
+  .dashboard-column .next-panel .next-piece
+    // The measured playable cell is the only preview scale.
+    --jstet-cell-size: var(--jstet-preview-cell-size, 30px)
+    flex 0 0 auto
+    margin 0
+
+  .dashboard-column .game-hud .hud-stat__number,
+  .right-column .game-hud .hud-stat__number
+    font-size clamp(17px, 4.5vw, 29px)
+    margin 0
+
+  .right-column .game-hud .hud-stat__number--score
+    font-size clamp(14px, 3.8vw, 23px)
+    overflow-wrap anywhere
+
+  .board-panel
+    height auto
+    min-height 0
+    align-self stretch
+
+  .board-panel__well
+    flex 1 1 0
+    height auto
+    min-height 0
+    width 100%
+    max-width 100%
+    padding 0
+
+  // Side taps still move the active piece in gesture mode.
+  .jstet-app.touch-mode-gestures .board-panel__well
+    width unquote('calc(100% - 2 * var(--mobile-rail))')
+    max-width unquote('calc(100% - 2 * var(--mobile-rail))')
+
+  .game-layout .right-column .game-hud .hud-footer
+    grid-area footer
+    display flex
+    align-items center
+    justify-content space-between
+    gap 4px
+    min-width 0
+
+  .game-layout .right-column .game-hud .hud-meta
+    position static
+    transform none
+    max-width none
+    margin 0
+    justify-content flex-start
+    text-align left
+    font-size clamp(8px, 2.2vw, 11px)
+    gap 3px 6px
+
   .right-column .game-hud .hud-stat--bonus
-    top auto
-    bottom unquote('clamp(90px, 14dvh, 170px)')
+    position static
+    order 1
+    display flex
+    flex-direction row
+    align-items center
+    width auto
+    min-width 0
+    height auto
+    margin 0
+    padding 3px 5px
+    gap 4px
+
+  .right-column .game-hud .hud-stat--bonus .hud-stat__number
+    font-size clamp(12px, 3.5vw, 18px)
+    white-space nowrap
+
+  .mobile-touch-surface .mobile-touch-surface__hint--left,
+  .mobile-touch-surface .mobile-touch-surface__hint--right
+    min-height 32px
+    padding 3px
+
+    .mobile-touch-surface__hint-icon
+      width 24px
+      height 24px
+
+  .jstet-app.touch-mode-gestures .build-badge
+    bottom 7px
+
+  .jstet-app.touch-mode-gestures .game-layout .hud-footer
+    padding-right 44px
 
 @media (max-width: 370px)
   .game-layout
