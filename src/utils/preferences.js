@@ -2,6 +2,7 @@ const KEY = 'jstet.preferences.v1'
 
 export const DEFAULT_PREFERENCES = Object.freeze({
   theme: 'arcade',
+  design: 'polished',
   showHelp: true,
   hardDrop: false,
   soundEnabled: true,
@@ -19,6 +20,7 @@ export const normalizePreferences = value => {
   const source = value && typeof value === 'object' && !Array.isArray(value) ? value : {}
   return {
     theme: ['arcade', 'prism'].includes(source.theme) ? source.theme : DEFAULT_PREFERENCES.theme,
+    design: ['original', 'polished', 'minimal', 'retro'].includes(source.design) ? source.design : DEFAULT_PREFERENCES.design,
     showHelp: typeof source.showHelp === 'boolean' ? source.showHelp : DEFAULT_PREFERENCES.showHelp,
     hardDrop: typeof source.hardDrop === 'boolean' ? source.hardDrop : DEFAULT_PREFERENCES.hardDrop,
     soundEnabled: typeof source.soundEnabled === 'boolean' ? source.soundEnabled : DEFAULT_PREFERENCES.soundEnabled,

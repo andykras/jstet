@@ -1,0 +1,124 @@
+// C: physical cabinet, dark graphite, amber readouts and mechanical buttons.
+.jstet-app.design-retro
+  --design-accent: #ffba55
+  --design-on-accent: #21170d
+  --design-text: #ffdc97
+  --design-muted: #b6aa89
+  --design-line: #655540
+  --design-surface: #2b2924
+  --design-raised: #423c2e
+  --design-stage: #181916
+  background #131511
+
+  .arcade-console
+    background repeating-linear-gradient(90deg, #262821 0 2px, #242620 2px 4px)
+    border-color #89734f
+    border-radius 6px
+    box-shadow inset 0 0 0 3px #34362d, 0 0 0 2px #15160f
+
+  .arcade-header
+    border-color #83704d
+
+  .arcade-brand__name
+    font-family ui-monospace, Consolas, monospace
+    font-style normal
+    letter-spacing .08em
+    text-shadow 1px 1px #684b24
+
+  .mode-switch
+    background #181916
+    border-radius 4px
+    box-shadow inset 0 2px 5px #0e100c
+
+  .mode-switch__button
+    border-radius 2px
+    font-family ui-monospace, Consolas, monospace
+    text-transform uppercase
+
+  .mode-switch__button[aria-pressed='true']
+    background #cf9444
+    box-shadow inset 0 2px #ffe0a2
+
+  .header-actions .arcade-button,
+  .touch-pad button
+    border-radius 4px
+    box-shadow inset 0 2px rgba(255, 245, 220, .16), inset 0 -3px rgba(0, 0, 0, .3)
+
+  .header-actions .arcade-button--primary,
+  .touch-pad__drop
+    background #cf9444
+    border-color #ffba55
+
+  .hud-stat__label,
+  .panel-heading,
+  .hud-stat__number
+    font-family ui-monospace, Consolas, monospace
+
+  .hud-stat__number
+    color var(--design-accent)
+    font-weight 900
+    letter-spacing .03em
+    text-shadow 0 0 7px rgba(255, 175, 65, .25)
+
+  .board-panel
+    background #191b16
+    border-color #494b40
+    border-radius 4px
+    box-shadow inset 0 0 12px rgba(0, 0, 0, .45)
+
+  .board-panel__well .tetcolor-board
+    border-color #b58b51
+    border-radius 2px
+    box-shadow 0 0 0 2px #151711, 0 0 8px rgba(255, 183, 85, .15)
+
+  .arcade-dialog,
+  .leaderboard-dialog,
+  .game-state-overlay__body,
+  .leaderboard-podium__button,
+  .leaderboard-entry__main
+    border-radius 4px
+
+  .arcade-dialog h2,
+  .leaderboard-header h2
+    font-family ui-monospace, Consolas, monospace
+    text-transform uppercase
+
+  .settings-field select,
+  .leaderboard-tabs
+    border-radius 3px
+
+@media (min-width: 921px)
+  .jstet-app.design-retro
+    .dashboard-column
+      border-color #655540
+      border-radius 4px
+
+    .dashboard-column .game-hud .hud-stat,
+    .right-column .game-hud .hud-stat,
+    .dashboard-column .next-panel
+      background #181916
+      border-color #655540
+      border-radius 3px
+
+@media (max-width: 920px) and (orientation: portrait)
+  .jstet-app.design-retro
+    .game-layout
+      grid-template-areas 'level progress next score' 'stage stage stage stage' 'footer footer footer footer' 'touch touch touch touch'
+      grid-template-columns minmax(0, .8fr) minmax(0, .9fr) minmax(0, 3fr) minmax(0, 1.3fr)
+
+    &.touch-mode-gestures .arcade-console .game-layout
+      grid-template-areas 'level progress next score' 'stage stage stage stage' 'footer footer footer footer'
+
+    .dashboard-column .game-hud .hud-stat--level,
+    .right-column .game-hud .hud-stat--progress,
+    .right-column .game-hud .hud-stat--score,
+    .dashboard-column .next-panel
+      background #1b1d17
+      box-shadow inset 0 1px #655540, inset 0 -1px #655540
+
+    .dashboard-column .next-panel
+      box-shadow inset 1px 0 #655540, inset -1px 0 #655540, inset 0 1px #655540, inset 0 -1px #655540
+
+    .game-layout .right-column .game-hud .hud-meta
+      font-family ui-monospace, Consolas, monospace
+      letter-spacing .05em

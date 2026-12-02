@@ -1,0 +1,77 @@
+// A: restrained neon, warm gold, soft violet surfaces and a clear visual hierarchy.
+.jstet-app.design-polished
+  --design-accent: #ffd17a
+  --design-on-accent: #241a24
+  --design-text: #f7efff
+  --design-muted: #b7a9ce
+  --design-line: rgba(182, 149, 232, .24)
+  --design-surface: #211a35
+  --design-raised: #372b53
+  --design-stage: #151121
+  background radial-gradient(ellipse at 50% 0, #3c2756, #100e20 67%)
+
+  .arcade-console
+    background linear-gradient(165deg, #251c3b, #12101f 65%)
+    border-color rgba(190, 132, 213, .5)
+    border-radius 20px
+    box-shadow 0 0 18px rgba(177, 108, 225, .12)
+
+  .arcade-brand__name
+    font-style normal
+    letter-spacing .045em
+    text-shadow none
+
+  .mode-switch
+    border-radius 12px
+
+  .mode-switch__button
+    border-radius 9px
+
+  .header-actions .arcade-button,
+  .touch-pad button
+    border-radius 10px
+
+  .header-actions .arcade-button:not(.arcade-button--primary)
+    background rgba(192, 155, 242, .08)
+
+  .hud-stat__number,
+  .hud-stat__label,
+  .panel-heading
+    font-family inherit
+
+  .hud-stat__label,
+  .panel-heading
+    letter-spacing .1em
+    font-weight 600
+
+  .hud-stat__number
+    letter-spacing -.035em
+    font-weight 700
+
+  .board-panel
+    border-color transparent
+    background transparent
+
+  .board-panel__well .tetcolor-board
+    border-radius 0
+    box-shadow 0 0 18px rgba(255, 183, 85, .3)
+
+  .dashboard-column,
+  .right-column .game-hud .hud-stat
+    box-shadow none
+
+  .leaderboard-podium__button
+    box-shadow none
+
+@media (max-width: 920px) and (orientation: portrait)
+  .jstet-app.design-polished
+    .game-layout .hud-stat--score .hud-stat__number
+      font-size clamp(17px, 4.7vw, 29px)
+
+    .dashboard-column .next-panel
+      box-shadow inset 1px 0 var(--design-line), inset -1px 0 var(--design-line)
+
+    .game-layout .right-column .game-hud .hud-meta__item--hard
+      background rgba(255, 209, 122, .09)
+      border-radius 5px
+      padding 2px 4px
